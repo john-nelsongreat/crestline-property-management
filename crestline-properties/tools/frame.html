@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FRAME</title>
+<style>
+  body { margin: 0; background: #10161f; }
+  #stage { padding: 10px; }
+  iframe { border: 0; display: block; background: #fff; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+/* A viewport-accurate container for screenshots.
+
+   Chrome clamps --window-size to a 500px minimum width and shaves 16px off
+   larger ones (tools/vp.html measures it on this machine), so asking for a
+   390px window gets a 500px layout viewport cropped to 390 device pixels — a
+   desktop render wearing a phone caption. An iframe's width and height
+   attributes are honoured as the inner page's viewport whatever the outer
+   window does, so the page is rendered inside one and tools/shotframe.sh crops
+   the frame back out. This is the same container tests/check.html measures in,
+   which is what makes a picture and a verdict describe one viewport. */
+(function () {
+  var q = new URLSearchParams(location.search);
+  var target = q.get('target') || '../index.html';
+  var W = parseInt(q.get('w') || '1440', 10);
+  var H = parseInt(q.get('h') || '1000', 10);
+  var into = q.get('into');
+
+  var f = document.createElement('iframe');
+  f.setAttribute('width', W);
+  f.setAttribute('height', H);
+  f.style.width = W + 'px';
+  f.style.height = H + 'px';
+  document.getElementById('stage').appendChild(f);
+  f.src = target;
+  document.title = 'FRAME ' + W + 'x' + H;
+
+  /* A caption that names something below the fold is a caption the picture
+     cannot support, so a spec may ask for the subject to be scrolled into the
+     frame. The offset is written into the outer document, where a
+     --dump-dom pass can read it back: tools/shotframe.sh refuses a shot whose
+     selector was not found rather than publishing a frame of the wrong region. */
+  f.addEventListener('load', function () {
+    if (!into) { return; }
+    setTimeout(function () {
+      var stage = document.getElementById('stage');
+      try {
+        var win = f.contentWindow, doc = win.document;
+        var el = doc.querySelector(into);
+        if (!el) {
+          stage.setAttribute('data-into-found', '0');
+          stage.setAttribute('data-into', into);
+          stage.setAttribute('data-scroll', '0');
+          return;
+        }
+        var y = el.getBoundingClientRect().top + win.pageYOffset - 16;
+        win.scrollTo(0, y > 0 ? y : 0);
+        stage.setAttribute('data-into-found', '1');
+        stage.setAttribute('data-into', into);
+        stage.setAttribute('data-scroll', String(Math.round(win.pageYOffset)));
+      } catch (e) {
+        stage.setAttribute('data-into-found', 'error');
+        stage.setAttribute('data-into', into);
+        stage.setAttribute('data-scroll', e.message);
+      }
+    }, 150);
+  });
+})();
+</script>
+</body>
+</html>

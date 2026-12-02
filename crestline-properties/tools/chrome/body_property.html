@@ -1,0 +1,118 @@
+<main id="main">
+
+  <div class="container section" id="property" data-requires-record>
+    <noscript><p>The listing record is read from <code>data/properties.js</code>, so this page needs scripting
+      to show a property. Call the Lagos office on <a href="tel:+2348034002190">+234 803 400 2190</a> and quote the
+      reference.</p></noscript>
+  </div>
+
+  <section class="section section--sunk" id="enquiry" hidden>
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head__text">
+          <p class="kicker"><span class="num">02</span> Enquiry</p>
+          <h2>Enquire about <span id="enquiry-area">this listing</span></h2>
+          <p>Against reference <span class="ref-chip" id="aside-ref">—</span>. Give a real phone number — the
+            desk calls back rather than emailing, because viewing slots move on the day.</p>
+        </div>
+      </div>
+      <noscript>
+        <p class="notice notice--info"><span data-icon="info"></span><span>This form needs scripting to be
+          recorded. Call <a href="tel:+2348034002190">+234 803 400 2190</a> or write to
+          <a href="mailto:hello@crestlineng.example">hello@crestlineng.example</a> instead — both reach the same
+          desk.</span></p>
+      </noscript>
+      <div class="grid grid--2" style="align-items:start">
+        <form class="card" id="property-enquiry" data-form="propertyEnquiry" novalidate>
+          <div class="card__body card__body--loose">
+            <p class="kicker">Property enquiry</p>
+            <div data-form-status aria-live="polite"></div>
+            <div class="form-grid">
+              <div class="field">
+                <label class="label" for="pq-name">Full name <span class="req">*</span></label>
+                <input class="input" id="pq-name" name="name" type="text" autocomplete="name"
+                       placeholder="Chidinma Okafor">
+                <p class="error-text"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="pq-email">Email <span class="req">*</span></label>
+                <input class="input" id="pq-email" name="email" type="email" autocomplete="email"
+                       placeholder="you@example.com">
+                <p class="error-text"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="pq-phone">Phone <span class="req">*</span></label>
+                <input class="input" id="pq-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel"
+                       placeholder="0803 400 2190">
+                <p class="hint">A Nigerian mobile or landline. Spaces are allowed.</p>
+                <p class="error-text"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="pq-ref">Property reference <span class="req">*</span></label>
+                <input class="input" id="pq-ref" name="ref" type="text" placeholder="CRS-L-101">
+                <p class="hint">Prefilled from this listing.</p>
+                <p class="error-text"></p>
+              </div>
+            </div>
+            <div class="field">
+              <label class="label" for="pq-intent">Reason for contacting <span class="req">*</span></label>
+              <select class="select" id="pq-intent" name="intent">
+                <option value="">Choose one</option>
+                <option value="Book a viewing">Book a viewing</option>
+                <option value="Ask about the price">Ask about the price</option>
+                <option value="Ask about title and documents">Ask about title and documents</option>
+                <option value="Ask about the service charge">Ask about the service charge</option>
+                <option value="Something else">Something else</option>
+              </select>
+              <p class="error-text"></p>
+            </div>
+            <div class="field">
+              <label class="label" for="pq-when">Preferred viewing slot</label>
+              <input class="input" id="pq-when" name="when" type="text"
+                     placeholder="Saturday morning, 6 December">
+              <p class="hint">Optional. Weekends and evenings work where the property is vacant.</p>
+              <p class="error-text"></p>
+            </div>
+            <div class="field">
+              <label class="label" for="pq-message">Message</label>
+              <textarea class="textarea" id="pq-message" name="message" rows="5"
+                        placeholder="What do you need to know before you view?"></textarea>
+              <p class="hint"><span data-counter-for="message"></span></p>
+              <p class="error-text"></p>
+            </div>
+            <div class="field">
+              <label class="check">
+                <input type="checkbox" id="pq-consent" name="consent" value="yes">
+                <span>Tick this so the desk can call you back about this listing.
+                  <span class="req">*</span></span>
+              </label>
+              <p class="error-text"></p>
+            </div>
+            <p style="margin-top:var(--s-6)">
+              <button class="btn btn--brass btn--block" type="submit">Log this enquiry</button>
+            </p>
+            <p class="hint">Nothing leaves this browser. The enquiry is written to the local record store, which
+              is the same store the Crestline desk queue reads, so what you send is what gets worked.</p>
+          </div>
+        </form>
+        <div id="enquiry-receipt" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="similar" hidden>
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head__text">
+          <p class="kicker"><span class="num">03</span> Comparable</p>
+          <h2>Others a buyer of this one is usually shown</h2>
+          <p>Same purpose and city first, then widened by price until three are found. This listing is never
+            included in its own comparison.</p>
+        </div>
+        <a class="btn btn--ghost" href="properties.html">Open the register</a>
+      </div>
+      <div class="pcards" id="similar-grid"></div>
+    </div>
+  </section>
+
+</main>

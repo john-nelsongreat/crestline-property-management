@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crestline Operations — the desk behind the register</title>
+<meta name="description" content="A single-operator desk for Crestline Properties: the enquiry queue, the property register and the reports drawn from the records held in this browser.">
+<link rel="icon" href="assets/crestline/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/crestline.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<a class="skip-link" href="#view">Skip to the desk</a>
+
+<!-- The scripts are deferred, so this shell is what the browser paints first: the
+     header and the rail are real markup, and the content area carries the
+     placeholder blocks until the desk has read its own records. There is no
+     network request in this application, so this is the only loading state it has,
+     and it is not a simulated one. -->
+<div class="desk">
+  <header class="bar">
+    <button type="button" class="icon-btn bar__menu" data-action="open-rail" aria-controls="rail" aria-expanded="false">
+      <span class="sr-only">Open the desk navigation</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" focusable="false">
+        <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"></path>
+      </svg>
+    </button>
+    <div class="bar__title">
+      <p class="kicker" id="view-kicker">Crestline Operations</p>
+      <h1 id="view-title">Desk</h1>
+    </div>
+    <div class="bar__side">
+      <p class="bar__clock" id="view-clock"></p>
+      <button type="button" class="btn btn--ghost btn--sm" data-action="ask-reset">Reset to demo data</button>
+    </div>
+  </header>
+
+  <div class="desk__shell">
+    <aside class="rail" id="rail" aria-label="Desk">
+      <div class="rail__top">
+        <a class="brandmark" href="#/dashboard">
+          <img class="brandmark__glyph" src="assets/crestline/mark-light.svg" width="34" height="34" alt="">
+          <span class="brandmark__text">
+            <span class="brandmark__name">Crestline</span>
+            <span class="brandmark__sub">Operations</span>
+          </span>
+        </a>
+        <button type="button" class="icon-btn rail__close" data-action="close-rail" aria-label="Close the desk navigation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" focusable="false">
+            <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"></path>
+          </svg>
+        </button>
+      </div>
+      <nav class="rail__nav" aria-label="Sections">
+        <p class="rail__group">Desk</p>
+        <div id="rail-links"><div class="skeleton skeleton--line"></div><div class="skeleton skeleton--line"></div></div>
+        <p class="rail__group">This browser</p>
+        <div class="rail__store" id="rail-store"></div>
+      </nav>
+      <div class="rail__foot">
+        <a href="../crestline-properties/index.html" rel="noopener">Crestline Properties website</a>
+      </div>
+    </aside>
+
+    <main class="desk__main">
+      <div class="view" id="view" tabindex="-1">
+        <div class="skeleton skeleton--block"></div>
+        <div class="skeleton skeleton--line"></div>
+        <div class="skeleton skeleton--line"></div>
+      </div>
+      <footer class="desk__foot">
+        <span>Crestline Operations — an independent project built for a portfolio, not a deployed service.</span>
+        <span id="foot-count"></span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- aria-live is deliberately absent: assets/ui.js writes each toast as
+     role="status", which is itself a live region, and a live region inside a live
+     region gets the same sentence read twice. -->
+<div class="toast-region" id="toast-region"></div>
+<dialog class="crest-dialog" id="desk-dialog"></dialog>
+
+<noscript>
+  <style>.skeleton { display: none; }</style>
+  <div class="container">
+    <div class="notice notice--warn">
+      <div>
+        <h4>This desk needs JavaScript</h4>
+        <p>Every figure on this page is calculated from records stored in the browser, so the
+        interface cannot be shown without scripting. The public Crestline Properties site works
+        without it.</p>
+      </div>
+    </div>
+  </div>
+</noscript>
+
+<script src="data/properties.js" defer></script>
+<script src="assets/catalogue.js" defer></script>
+<script src="assets/crestline/icons.js" defer></script>
+<script src="data/seed.js" defer></script>
+<script src="assets/store.js" defer></script>
+<script src="assets/metrics.js" defer></script>
+<script src="assets/ui.js" defer></script>
+<script src="assets/forms.js" defer></script>
+<script src="assets/views.js" defer></script>
+<script src="assets/app.js" defer></script>
+</body>
+</html>

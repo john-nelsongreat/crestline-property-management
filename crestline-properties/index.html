@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crestline Properties — managed listings in Lagos, Abuja and Port Harcourt</title>
+<meta name="description" content="The Crestline register of homes, offices and land for sale, to rent and for short stay in Lagos, Abuja and Port Harcourt, with title and fees stated on every listing.">
+<link rel="icon" href="assets/crestline/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/crestline.css">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="home">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="utility">
+  <div class="container utility__row">
+    <ul class="utility__list">
+      <li><span data-icon="phone"></span><a href="tel:+2348034002190">+234 803 400 2190</a></li>
+      <li><span data-icon="mail"></span><a href="mailto:hello@crestlineng.example">hello@crestlineng.example</a></li>
+    </ul>
+    <ul class="utility__list">
+      <li><span data-icon="clock"></span>Mon to Fri 8:30 to 18:00, Sat 10:00 to 15:00 (WAT)</li>
+      <li><span data-icon="pin"></span>Victoria Island, Lagos</li>
+    </ul>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="container masthead__row">
+    <a class="brandmark" href="index.html">
+      <img class="brandmark__glyph" src="assets/crestline/mark.svg" width="34" height="34" alt="">
+      <span class="brandmark__text">
+        <span class="brandmark__name">Crestline</span>
+        <span class="brandmark__sub">Properties</span>
+      </span>
+    </a>
+    <nav class="nav" id="nav-panel" aria-label="Primary">
+      <ul class="nav__list">
+        <li><a class="nav__link" href="index.html">Home</a></li>
+        <li><a class="nav__link" href="properties.html">The register</a></li>
+        <li><a class="nav__link" href="services.html">Services</a></li>
+        <li><a class="nav__link" href="about.html">Practice</a></li>
+        <li><a class="nav__link" href="contact.html">Contact</a></li>
+      </ul>
+    </nav>
+    <div class="masthead__actions">
+      <a class="btn btn--sm masthead__cta" href="services.html#valuation">Request a valuation</a>
+      <button class="icon-btn nav-toggle" id="nav-toggle" type="button"
+              aria-expanded="false" aria-controls="nav-panel">
+        <span data-icon="menu"></span><span class="sr-only">Open the main menu</span>
+      </button>
+    </div>
+  </div>
+</header>
+<main id="main">
+
+  <noscript>
+    <div class="container" style="padding-top:var(--s-5)">
+      <p class="notice notice--info"><strong>The listings, figures and office counts on this page are computed
+        from the catalogue file, which the browser reads with scripting.</strong> Without scripting the sections
+        below stay empty. The same register is available by phone on +234 803 400 2190 or by email to
+        hello@crestlineng.example, and the search box still works: it submits to the listings page as an
+        ordinary form.</p>
+    </div>
+  </noscript>
+
+  <section class="hero on-dark">
+    <div class="container">
+      <div class="hero__grid">
+        <div>
+          <p class="kicker">Lagos · Abuja · Port Harcourt</p>
+          <h1>Property you can account for, not only advertise.</h1>
+          <p class="hero__lead">Every listing on this register states its title position, its fee schedule and
+            the building it actually is — drawn from the record, not borrowed from a stock library. Prices are
+            set from comparables we can put in writing.</p>
+          <div class="hero__actions">
+            <a class="btn btn--brass" href="properties.html">Open the register</a>
+            <a class="btn btn--ghost" style="border-color:rgba(251,248,241,0.4);color:#fbf8f1" href="services.html">What we run for owners</a>
+          </div>
+        </div>
+        <div class="hero__media">
+          <img src="assets/pages/hero.svg" width="1600" height="900"
+               alt="Duotone drawing of a Crestline housing block at noon: a three-storey detached duplex, an apartment block behind a gated compound wall, with a garage, mature trees and a brass sun marker.">
+        </div>
+      </div>
+
+      <form class="quicksearch" id="quicksearch" method="get" action="properties.html"
+            aria-label="Search the listing register">
+        <div class="quicksearch__row">
+          <div class="field" style="margin:0">
+            <label class="label" for="qs-q">Area, reference or feature</label>
+            <input class="input" id="qs-q" name="q" type="search" placeholder="Lekki, CRS-A-201, generator"
+                   autocomplete="off">
+          </div>
+          <div class="field" style="margin:0">
+            <label class="label" for="qs-purpose">What you want to do</label>
+            <select class="select" id="qs-purpose" name="purpose">
+              <option value="">Buy, rent or short stay</option>
+              <option value="For sale">Buying</option>
+              <option value="To rent">Renting yearly</option>
+              <option value="Shortlet">Short stay</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0">
+            <label class="label" for="qs-band">Price</label>
+            <select class="select" id="qs-band" name="band">
+              <option value="">Any figure</option>
+              <optgroup label="When buying">
+                <option value="sale:0:100000000">Under ₦100m</option>
+                <option value="sale:100000000:250000000">₦100m to ₦250m</option>
+                <option value="sale:250000000:400000000">₦250m to ₦400m</option>
+                <option value="sale:400000000:">Over ₦400m</option>
+              </optgroup>
+              <optgroup label="When renting, yearly">
+                <option value="rent:0:7000000">Under ₦7m a year</option>
+                <option value="rent:7000000:20000000">₦7m to ₦20m a year</option>
+                <option value="rent:20000000:40000000">₦20m to ₦40m a year</option>
+                <option value="rent:40000000:">Over ₦40m a year</option>
+              </optgroup>
+              <optgroup label="Short stay, nightly">
+                <option value="short:0:150000">Under ₦150k a night</option>
+                <option value="short:150000:300000">₦150k to ₦300k a night</option>
+                <option value="short:300000:">Over ₦300k a night</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="field" style="margin:0">
+            <button class="btn" type="submit"><span data-icon="search"></span>Search</button>
+          </div>
+        </div>
+        <p class="hint" style="margin-top:var(--s-3)">Choosing a price band sets the purpose for you, because a
+          ₦200m asking price and a ₦200k nightly rate are not the same question.</p>
+      </form>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head__text">
+          <p class="kicker"><span class="num">01</span> Featured</p>
+          <h2>On the desk this week</h2>
+          <p>Three listings the sales desk is currently pushing, chosen from the register rather than placed by an
+            advertiser. Every card links to the full record.</p>
+        </div>
+        <a class="btn btn--ghost" href="properties.html">All listings</a>
+      </div>
+      <div class="pcards" id="featured-grid" data-requires-record>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--sunk">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head__text">
+          <p class="kicker"><span class="num">02</span> Coverage</p>
+          <h2>Counted from the register, not typed into a banner</h2>
+          <p>These four figures are computed from the listing records on this page each time it loads. If a listing
+            is withdrawn, the number moves.</p>
+        </div>
+      </div>
+      <div class="stats" id="home-stats" data-requires-record></div>
+      <h3 style="margin-top:var(--s-7)">Areas we hold stock in</h3>
+      <p class="muted" style="max-width:60ch">Ordered by how many listings each area carries right now. Each one
+        opens the register filtered to that area.</p>
+      <div class="link-row" id="home-areas" data-requires-record></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head__text">
+          <p class="kicker"><span class="num">03</span> Services</p>
+          <h2>What Crestline actually does</h2>
+          <p>Six services, each with a stated starting figure and the cycle it is billed on. The full scope is on
+            the services page.</p>
+        </div>
+        <a class="btn btn--ghost" href="services.html">Full scope and fees</a>
+      </div>
+      <div class="grid grid--3" id="home-services" data-requires-record></div>
+    </div>
+  </section>
+
+  <section class="section section--sunk">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head__text">
+          <p class="kicker"><span class="num">04</span> Process</p>
+          <h2>From enquiry to keys, in four steps</h2>
+          <p>The same four states every enquiry passes through on the desk, in order.</p>
+        </div>
+      </div>
+      <div class="steps">
+        <div class="step card card--flat rule-card">
+          <p class="step__n">01</p>
+          <h3>Logged</h3>
+          <p>Your enquiry takes a reference — CRS-E-1042 and up — and enters the desk queue against the listing
+            reference you named. Nothing is answered out of order.</p>
+        </div>
+        <div class="step card card--flat rule-card">
+          <p class="step__n">02</p>
+          <h3>Triaged</h3>
+          <p>A named consultant picks it up within one working day of receipt, confirms the property is still
+            available that week, and books the slot with you on the call.</p>
+        </div>
+        <div class="step card card--flat rule-card">
+          <p class="step__n">03</p>
+          <h3>Inspected</h3>
+          <p>You see the meter, the water, the gatehouse and the neighbours, not only the drawing. Where the owner
+            is absent, our own inspection report is shared with you.</p>
+        </div>
+        <div class="step card card--flat rule-card">
+          <p class="step__n">04</p>
+          <h3>Documented</h3>
+          <p>Price, title position, service charge and every fee go into writing before money moves. Rent, agency
+            fee and caution fee are totalled on the listing itself.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="split">
+        <div>
+          <p class="kicker"><span class="num">05</span> Offices</p>
+          <h2>Three offices, each with the stock it holds</h2>
+          <p class="lead">The register is worked from the office nearest the property. A Port Harcourt listing is
+            not answered from Lagos.</p>
+          <div class="office__grid" id="home-offices" data-requires-record></div>
+        </div>
+        <figure class="figure-frame">
+          <div class="imgbox">
+            <img src="assets/pages/map.svg" width="520" height="300"
+                 alt="Schematic coverage map of Nigeria showing the three Crestline office nodes: Lagos on the south-west coast, Abuja inland at the centre, and Port Harcourt to the south-east.">
+          </div>
+          <figcaption>Schematic, not survey cartography: nodes are the three offices, sized by the number of
+            listings each one currently holds.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="hero on-dark">
+    <div class="container" style="padding-block:clamp(var(--s-7),6vw,var(--s-8))">
+      <div class="split" style="align-items:center">
+        <div>
+          <p class="kicker">Selling or letting?</p>
+          <h2 style="color:#fbf8f1">Get a range you can defend to a buyer.</h2>
+          <p class="hero__lead">We price from closed comparables within two kilometres over the last nine months
+            and send you the comparables with the range. If the figure is not supportable, we say so instead of
+            taking the instruction.</p>
+        </div>
+        <div class="hero__actions" style="margin-top:0">
+          <a class="btn btn--brass" href="services.html#valuation">Start an instruction request</a>
+          <a class="btn btn--quiet" style="color:#fbf8f1" href="contact.html">Talk to an office</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer on-dark">
+  <div class="container">
+    <div class="footer__grid">
+      <div>
+        <a class="brandmark" href="index.html">
+          <img class="brandmark__glyph" src="assets/crestline/mark-light.svg" width="34" height="34" alt="">
+          <span class="brandmark__text">
+            <span class="brandmark__name">Crestline</span>
+            <span class="brandmark__sub">Properties</span>
+          </span>
+        </a>
+        <p style="margin-top:var(--s-4)">Managed, measured, maintained. Residential and commercial property
+          sales, lettings and estate management across Lagos, the Federal Capital and Port Harcourt since
+          <span data-brand="founded">2016</span>.</p>
+        <p class="small" data-brand="hq">Plot 14A, Adeola Odeku Street, Victoria Island, Lagos</p>
+      </div>
+      <div>
+        <h4>Browse</h4>
+        <ul class="footer__links">
+          <li><a href="properties.html">The full register</a></li>
+          <li><a href="properties.html?purpose=For%20sale">For sale</a></li>
+          <li><a href="properties.html?purpose=To%20rent">To rent</a></li>
+          <li><a href="properties.html?purpose=Shortlet">Short stay</a></li>
+          <li><a href="properties.html?sort=newest">Newest listings</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Services</h4>
+        <ul class="footer__links">
+          <li><a href="services.html#property-management">Property management</a></li>
+          <li><a href="services.html#lettings">Lettings</a></li>
+          <li><a href="services.html#sales">Sales and acquisitions</a></li>
+          <li><a href="services.html#facilities">Facilities and maintenance</a></li>
+          <li><a href="services.html#valuation">Valuation and advisory</a></li>
+          <li><a href="services.html#reporting">Owner reporting</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Practice</h4>
+        <ul class="footer__links">
+          <li><a href="about.html">How the practice works</a></li>
+          <li><a href="about.html#people">Consultants</a></li>
+          <li><a href="services.html#policy">Questions owners ask</a></li>
+          <li><a href="contact.html">Contact and offices</a></li>
+          <li><a href="mailto:hello@crestlineng.example">hello@crestlineng.example</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer__base">
+      <p>© <span data-year>2026</span> <span data-brand="legalName">Crestline Properties Limited</span>. All
+        listings shown are held on the register at the time of viewing.</p>
+      <p data-brand="hours">Mon to Fri 8:30 to 18:00, Sat 10:00 to 15:00 (WAT)</p>
+    </div>
+  </div>
+</footer>
+<script src="data/properties.js"></script>
+<script src="data/manifest.js"></script>
+<script src="assets/crestline/icons.js"></script>
+<script src="assets/catalogue.js"></script>
+<script src="assets/validate.js"></script>
+<script src="assets/store.js"></script>
+<script src="assets/pages.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

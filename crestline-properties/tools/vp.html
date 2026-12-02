@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VP</title>
+<style>body{margin:0;font:14px ui-monospace,Consolas,monospace;background:#10161f;color:#d8e2ee}</style>
+</head>
+<body><div id="v">running</div>
+<script>
+/* Measures what a headless invocation actually gives you. A --window-size of 390
+   is only a phone if the page agrees it is 390 CSS px wide; if Chrome clamps the
+   window, every "mobile" screenshot taken that way is a desktop screenshot with
+   the edges cut off, and the caption on it is a lie. tools/shots.sh prints this
+   row before it shoots anything so the claim is on the record. */
+document.getElementById('v').textContent =
+  'innerWidth=' + window.innerWidth +
+  ' clientWidth=' + document.documentElement.clientWidth +
+  ' dpr=' + window.devicePixelRatio +
+  ' screen=' + window.screen.width + 'x' + window.screen.height +
+  ' outer=' + window.outerWidth + 'x' + window.outerHeight;
+</script>
+</body>
+</html>

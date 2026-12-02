@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FRAME — DRIVEN</title>
+<style>
+  body { margin: 0; background: #10161f; }
+  #stage { padding: 10px; }
+  iframe { border: 0; display: block; background: #fff; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+/* Capture rig, not a product page.
+
+   Half the desk's most useful screens are states a URL cannot put you in: the
+   filter chips after somebody narrowed the queue, the confirm dialog before a
+   deletion, the navigation drawer on a phone. tools/frame.html can only shoot what
+   a route draws, so this rig drives the shipped application the way a person does —
+   real events on real nodes inside the iframe — and nothing in the desk is asked to
+   read a parameter to look different. There is no demo mode to mistake this for.
+
+     ?target=../index.html%23/enquiries &w=1440 &h=1000 &into=%23queue &steps=…
+
+   steps is a ';'-separated list:
+     click:<selector>          dispatches a real click
+     type:<selector>=<text>    sets value, then fires input + change (the desk
+                               listens on both, and submit is what a person does
+                               last, so a filled field is committed with a submit)
+     pick:<selector>=<value>   selects an option and fires change
+     wait:<ms>                 extra settle time
+
+   Every step is reported back into the outer document, because a screenshot of a
+   state the rig failed to reach is a picture of the wrong thing with a confident
+   caption. tools/shotframe.sh reads data-steps-fail and refuses the spec rather
+   than publishing it. */
+(function () {
+  var q = new URLSearchParams(location.search);
+  var target = q.get('target') || '../index.html';
+  var W = parseInt(q.get('w') || '1440', 10);
+  var H = parseInt(q.get('h') || '1000', 10);
+  var into = q.get('into');
+  var steps = (q.get('steps') || '').split(';').filter(Boolean);
+
+  var stage = document.getElementById('stage');
+  var f = document.createElement('iframe');
+  f.setAttribute('width', W);
+  f.setAttribute('height', H);
+  f.style.width = W + 'px';
+  f.style.height = H + 'px';
+  stage.appendChild(f);
+  f.src = target;
+  document.title = 'FRAME DRIVE ' + W + 'x' + H;
+
+  var log = [];
+  var failed = 0;
+
+  function settle(ms) {
+    return new Promise(function (res) { setTimeout(res, ms); });
+  }
+
+  /* The desk draws its view after boot, so a selector may not exist on the first
+     tick. Poll on a timer rather than assume: an action that silently found nothing
+     is the failure mode this rig exists to avoid, and a synchronous retry loop
+     would only read the same document forty times. */
+  function waitFor(doc, sel) {
+    return new Promise(function (res) {
+      var tries = 0;
+      (function tick() {
+        var el = doc.querySelector(sel);
+        if (el) { return res(el); }
+        if (tries++ >= 30) { return res(null); }
+        setTimeout(tick, 50);
+      })();
+    });
+  }
+
+  function runStep(win, doc, step) {
+    var action = step.slice(0, step.indexOf(':'));
+    var rest = step.slice(step.indexOf(':') + 1);
+    var eq = rest.indexOf('=');
+    var sel = eq === -1 ? rest : rest.slice(0, eq);
+    var val = eq === -1 ? '' : rest.slice(eq + 1);
+    if (action === 'wait') { return settle(Number(sel) || 100); }
+    return waitFor(doc, sel).then(function (el) {
+      if (!el) {
+        failed++;
+        log.push('MISS ' + step);
+        return settle(0);
+      }
+      if (action === 'click') {
+        el.focus();
+        el.click();
+        log.push('clicked ' + sel);
+      } else if (action === 'type') {
+        el.focus();
+        el.value = val;
+        el.dispatchEvent(new win.Event('input', { bubbles: true }));
+        el.dispatchEvent(new win.Event('change', { bubbles: true }));
+        log.push('typed ' + sel + '="' + val + '"');
+      } else if (action === 'pick') {
+        el.value = val;
+        el.dispatchEvent(new win.Event('change', { bubbles: true }));
+        log.push('picked ' + sel + '=' + val);
+      } else {
+        failed++;
+        log.push('UNKNOWN ' + step);
+      }
+      return settle(60);
+    });
+  }
+
+  var chain = Promise.resolve();
+  f.addEventListener('load', function () {
+    var doc = f.contentWindow.document;
+    steps.forEach(function (s) {
+      chain = chain.then(function () { return runStep(f.contentWindow, doc, s); });
+    });
+    chain.then(function () { return settle(120); }).then(function () {
+      stage.setAttribute('data-steps', log.join(' | ') || 'none requested');
+      stage.setAttribute('data-steps-fail', String(failed));
+      if (!into) { return; }
+      try {
+        var win = f.contentWindow;
+        var el = win.document.querySelector(into);
+        if (!el) {
+          stage.setAttribute('data-into-found', '0');
+          stage.setAttribute('data-scroll', '0');
+          return;
+        }
+        var y = el.getBoundingClientRect().top + win.pageYOffset - 16;
+        win.scrollTo(0, y > 0 ? y : 0);
+        stage.setAttribute('data-into-found', '1');
+        stage.setAttribute('data-scroll', String(Math.round(win.pageYOffset)));
+      } catch (e) {
+        stage.setAttribute('data-into-found', 'error');
+        stage.setAttribute('data-scroll', e.message);
+      }
+      stage.setAttribute('data-into', into);
+    });
+  });
+  stage.setAttribute('data-into-found', 'pending');
+  stage.setAttribute('data-steps-fail', 'pending');
+})();
+</script>
+</body>
+</html>

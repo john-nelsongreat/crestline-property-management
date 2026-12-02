@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FRAME — MENU OPEN</title>
+<style>
+  body { margin: 0; background: #10161f; }
+  #stage { padding: 10px; }
+  iframe { border: 0; display: block; background: #fff; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+/* Capture rig, not a product page: it exists so a screenshot can show the mobile
+   navigation open, which is a state the site only reaches through a click. The
+   click is a real one on the real button, so the panel, its aria-expanded flip and
+   the link list are the shipped ones. tools/check.html B01 asserts the same
+   behaviour; this only makes it visible.
+
+   The site does not read any parameter to open the menu — there is no demo mode,
+   so nothing here can be mistaken for a state a visitor could reach by URL. */
+(function () {
+  var q = new URLSearchParams(location.search);
+  var W = parseInt(q.get('w') || '390', 10);
+  var H = parseInt(q.get('h') || '844', 10);
+  var f = document.createElement('iframe');
+  f.setAttribute('width', W);
+  f.setAttribute('height', H);
+  f.style.width = W + 'px';
+  f.style.height = H + 'px';
+  document.getElementById('stage').appendChild(f);
+  f.onload = function () {
+    var win = f.contentWindow;
+    var btn = win.document.querySelector(".nav-toggle") || win.document.querySelector("[data-nav-toggle]");
+    if (btn) { btn.click(); }
+    document.title = 'FRAME MENU ' + (btn ? "OPENED" : "NO-TOGGLE");
+  };
+  f.src = q.get('target') || '../index.html';
+})();
+</script>
+</body>
+</html>

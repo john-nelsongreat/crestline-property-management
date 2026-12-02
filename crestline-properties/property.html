@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listing detail — Crestline Properties</title>
+<meta name="description" content="One listing at a time: drawings, facts, title position, service charge, the rent schedule and the consultant who holds the file.">
+<link rel="icon" href="assets/crestline/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/crestline.css">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="property">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="utility">
+  <div class="container utility__row">
+    <ul class="utility__list">
+      <li><span data-icon="phone"></span><a href="tel:+2348034002190">+234 803 400 2190</a></li>
+      <li><span data-icon="mail"></span><a href="mailto:hello@crestlineng.example">hello@crestlineng.example</a></li>
+    </ul>
+    <ul class="utility__list">
+      <li><span data-icon="clock"></span>Mon to Fri 8:30 to 18:00, Sat 10:00 to 15:00 (WAT)</li>
+      <li><span data-icon="pin"></span>Victoria Island, Lagos</li>
+    </ul>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="container masthead__row">
+    <a class="brandmark" href="index.html">
+      <img class="brandmark__glyph" src="assets/crestline/mark.svg" width="34" height="34" alt="">
+      <span class="brandmark__text">
+        <span class="brandmark__name">Crestline</span>
+        <span class="brandmark__sub">Properties</span>
+      </span>
+    </a>
+    <nav class="nav" id="nav-panel" aria-label="Primary">
+      <ul class="nav__list">
+        <li><a class="nav__link" href="index.html">Home</a></li>
+        <li><a class="nav__link" href="properties.html">The register</a></li>
+        <li><a class="nav__link" href="services.html">Services</a></li>
+        <li><a class="nav__link" href="about.html">Practice</a></li>
+        <li><a class="nav__link" href="contact.html">Contact</a></li>
+      </ul>
+    </nav>
+    <div class="masthead__actions">
+      <a class="btn btn--sm masthead__cta" href="services.html#valuation">Request a valuation</a>
+      <button class="icon-btn nav-toggle" id="nav-toggle" type="button"
+              aria-expanded="false" aria-controls="nav-panel">
+        <span data-icon="menu"></span><span class="sr-only">Open the main menu</span>
+      </button>
+    </div>
+  </div>
+</header>
+<main id="main">
+
+  <div class="container section" id="property" data-requires-record>
+    <noscript><p>The listing record is read from <code>data/properties.js</code>, so this page needs scripting
+      to show a property. Call the Lagos office on <a href="tel:+2348034002190">+234 803 400 2190</a> and quote the
+      reference.</p></noscript>
+  </div>
+
+  <section class="section section--sunk" id="enquiry" hidden>
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head__text">
+          <p class="kicker"><span class="num">02</span> Enquiry</p>
+          <h2>Enquire about <span id="enquiry-area">this listing</span></h2>
+          <p>Against reference <span class="ref-chip" id="aside-ref">—</span>. Give a real phone number — the
+            desk calls back rather than emailing, because viewing slots move on the day.</p>
+        </div>
+      </div>
+      <noscript>
+        <p class="notice notice--info"><span data-icon="info"></span><span>This form needs scripting to be
+          recorded. Call <a href="tel:+2348034002190">+234 803 400 2190</a> or write to
+          <a href="mailto:hello@crestlineng.example">hello@crestlineng.example</a> instead — both reach the same
+          desk.</span></p>
+      </noscript>
+      <div class="grid grid--2" style="align-items:start">
+        <form class="card" id="property-enquiry" data-form="propertyEnquiry" novalidate>
+          <div class="card__body card__body--loose">
+            <p class="kicker">Property enquiry</p>
+            <div data-form-status aria-live="polite"></div>
+            <div class="form-grid">
+              <div class="field">
+                <label class="label" for="pq-name">Full name <span class="req">*</span></label>
+                <input class="input" id="pq-name" name="name" type="text" autocomplete="name"
+                       placeholder="Chidinma Okafor">
+                <p class="error-text"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="pq-email">Email <span class="req">*</span></label>
+                <input class="input" id="pq-email" name="email" type="email" autocomplete="email"
+                       placeholder="you@example.com">
+                <p class="error-text"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="pq-phone">Phone <span class="req">*</span></label>
+                <input class="input" id="pq-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel"
+                       placeholder="0803 400 2190">
+                <p class="hint">A Nigerian mobile or landline. Spaces are allowed.</p>
+                <p class="error-text"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="pq-ref">Property reference <span class="req">*</span></label>
+                <input class="input" id="pq-ref" name="ref" type="text" placeholder="CRS-L-101">
+                <p class="hint">Prefilled from this listing.</p>
+                <p class="error-text"></p>
+              </div>
+            </div>
+            <div class="field">
+              <label class="label" for="pq-intent">Reason for contacting <span class="req">*</span></label>
+              <select class="select" id="pq-intent" name="intent">
+                <option value="">Choose one</option>
+                <option value="Book a viewing">Book a viewing</option>
+                <option value="Ask about the price">Ask about the price</option>
+                <option value="Ask about title and documents">Ask about title and documents</option>
+                <option value="Ask about the service charge">Ask about the service charge</option>
+                <option value="Something else">Something else</option>
+              </select>
+              <p class="error-text"></p>
+            </div>
+            <div class="field">
+              <label class="label" for="pq-when">Preferred viewing slot</label>
+              <input class="input" id="pq-when" name="when" type="text"
+                     placeholder="Saturday morning, 6 December">
+              <p class="hint">Optional. Weekends and evenings work where the property is vacant.</p>
+              <p class="error-text"></p>
+            </div>
+            <div class="field">
+              <label class="label" for="pq-message">Message</label>
+              <textarea class="textarea" id="pq-message" name="message" rows="5"
+                        placeholder="What do you need to know before you view?"></textarea>
+              <p class="hint"><span data-counter-for="message"></span></p>
+              <p class="error-text"></p>
+            </div>
+            <div class="field">
+              <label class="check">
+                <input type="checkbox" id="pq-consent" name="consent" value="yes">
+                <span>Tick this so the desk can call you back about this listing.
+                  <span class="req">*</span></span>
+              </label>
+              <p class="error-text"></p>
+            </div>
+            <p style="margin-top:var(--s-6)">
+              <button class="btn btn--brass btn--block" type="submit">Log this enquiry</button>
+            </p>
+            <p class="hint">Nothing leaves this browser. The enquiry is written to the local record store, which
+              is the same store the Crestline desk queue reads, so what you send is what gets worked.</p>
+          </div>
+        </form>
+        <div id="enquiry-receipt" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="similar" hidden>
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head__text">
+          <p class="kicker"><span class="num">03</span> Comparable</p>
+          <h2>Others a buyer of this one is usually shown</h2>
+          <p>Same purpose and city first, then widened by price until three are found. This listing is never
+            included in its own comparison.</p>
+        </div>
+        <a class="btn btn--ghost" href="properties.html">Open the register</a>
+      </div>
+      <div class="pcards" id="similar-grid"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer on-dark">
+  <div class="container">
+    <div class="footer__grid">
+      <div>
+        <a class="brandmark" href="index.html">
+          <img class="brandmark__glyph" src="assets/crestline/mark-light.svg" width="34" height="34" alt="">
+          <span class="brandmark__text">
+            <span class="brandmark__name">Crestline</span>
+            <span class="brandmark__sub">Properties</span>
+          </span>
+        </a>
+        <p style="margin-top:var(--s-4)">Managed, measured, maintained. Residential and commercial property
+          sales, lettings and estate management across Lagos, the Federal Capital and Port Harcourt since
+          <span data-brand="founded">2016</span>.</p>
+        <p class="small" data-brand="hq">Plot 14A, Adeola Odeku Street, Victoria Island, Lagos</p>
+      </div>
+      <div>
+        <h4>Browse</h4>
+        <ul class="footer__links">
+          <li><a href="properties.html">The full register</a></li>
+          <li><a href="properties.html?purpose=For%20sale">For sale</a></li>
+          <li><a href="properties.html?purpose=To%20rent">To rent</a></li>
+          <li><a href="properties.html?purpose=Shortlet">Short stay</a></li>
+          <li><a href="properties.html?sort=newest">Newest listings</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Services</h4>
+        <ul class="footer__links">
+          <li><a href="services.html#property-management">Property management</a></li>
+          <li><a href="services.html#lettings">Lettings</a></li>
+          <li><a href="services.html#sales">Sales and acquisitions</a></li>
+          <li><a href="services.html#facilities">Facilities and maintenance</a></li>
+          <li><a href="services.html#valuation">Valuation and advisory</a></li>
+          <li><a href="services.html#reporting">Owner reporting</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Practice</h4>
+        <ul class="footer__links">
+          <li><a href="about.html">How the practice works</a></li>
+          <li><a href="about.html#people">Consultants</a></li>
+          <li><a href="services.html#policy">Questions owners ask</a></li>
+          <li><a href="contact.html">Contact and offices</a></li>
+          <li><a href="mailto:hello@crestlineng.example">hello@crestlineng.example</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer__base">
+      <p>© <span data-year>2026</span> <span data-brand="legalName">Crestline Properties Limited</span>. All
+        listings shown are held on the register at the time of viewing.</p>
+      <p data-brand="hours">Mon to Fri 8:30 to 18:00, Sat 10:00 to 15:00 (WAT)</p>
+    </div>
+  </div>
+</footer>
+<script src="data/properties.js"></script>
+<script src="data/manifest.js"></script>
+<script src="assets/crestline/icons.js"></script>
+<script src="assets/catalogue.js"></script>
+<script src="assets/validate.js"></script>
+<script src="assets/store.js"></script>
+<script src="assets/pages.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

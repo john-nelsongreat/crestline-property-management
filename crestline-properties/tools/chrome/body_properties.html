@@ -1,0 +1,154 @@
+<main id="main">
+
+  <section class="page-head">
+    <div class="container page-head__grid">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="index.html">Home</a><span data-icon="chevron-right"></span><span>The register</span>
+      </nav>
+      <h1>The register</h1>
+      <p class="lead">Every listing Crestline currently holds across Lagos, Abuja and Port Harcourt — for sale, to
+        rent and for short stay, with the status the desk is working it under. Filter it, or search a reference
+        such as CRS-L-101.</p>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="container">
+      <form class="card filters" id="filter-form" method="get" action="properties.html">
+        <div class="card__body card__body--loose">
+          <p class="kicker"><span class="num">01</span> Narrow the register</p>
+          <div class="filters__row">
+            <div class="field">
+              <label class="label" for="f-q">Search</label>
+              <input class="input" id="f-q" name="q" type="search" autocomplete="off"
+                     data-filter="q" placeholder="Ikoyi, generator, CRS-A-201, 4 bedrooms">
+              <p class="hint">Matches the reference, title, area, town, type and description. Several words all
+                have to match.</p>
+            </div>
+            <div class="field">
+              <label class="label" for="f-city">City</label>
+              <select class="select" id="f-city" name="city" data-filter="city">
+                <option value="" data-label="Any city">Any city</option>
+                <option value="Lagos" data-label="Lagos">Lagos</option>
+                <option value="Abuja" data-label="Abuja">Abuja</option>
+                <option value="Port Harcourt" data-label="Port Harcourt">Port Harcourt</option>
+              </select>
+              <p class="hint"><span class="num">Counts update with the register.</span></p>
+            </div>
+            <div class="field">
+              <label class="label" for="f-purpose">Purpose</label>
+              <select class="select" id="f-purpose" name="purpose" data-filter="purpose">
+                <option value="" data-label="Any purpose">Any purpose</option>
+                <option value="For sale" data-label="For sale">For sale</option>
+                <option value="To rent" data-label="To rent">To rent</option>
+                <option value="Shortlet" data-label="Shortlet">Short stay</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="label" for="f-type">Type</label>
+              <select class="select" id="f-type" name="type" data-filter="type">
+                <option value="" data-label="Any type">Any type</option>
+                <option value="Duplex" data-label="Duplex">Duplex</option>
+                <option value="Apartment" data-label="Apartment">Apartment</option>
+                <option value="Studio" data-label="Studio">Studio</option>
+                <option value="Commercial" data-label="Commercial">Commercial</option>
+                <option value="Land" data-label="Land">Land</option>
+              </select>
+            </div>
+          </div>
+          <div class="filters__row">
+            <div class="field">
+              <label class="label" for="f-status">Availability</label>
+              <select class="select" id="f-status" name="status" data-filter="status">
+                <option value="" data-label="Any status">Any status</option>
+                <option value="Available" data-label="Available">Available</option>
+                <option value="Reserved" data-label="Reserved">Reserved</option>
+                <option value="Letted" data-label="Letted">Letted</option>
+              </select>
+              <p class="hint">Reserved means an offer is being documented. Letted means a tenancy is in place.</p>
+            </div>
+            <div class="field" style="grid-column:span 2">
+              <label class="label" for="f-band">Price band</label>
+              <select class="select" id="f-band" name="band" data-filter="band">
+                <option value="" data-label="Any figure">Any figure</option>
+                <optgroup label="When buying">
+                  <option value="sale:0:100000000" data-label="Under ₦100m">Under ₦100m</option>
+                  <option value="sale:100000000:250000000" data-label="₦100m to ₦250m">₦100m to ₦250m</option>
+                  <option value="sale:250000000:400000000" data-label="₦250m to ₦400m">₦250m to ₦400m</option>
+                  <option value="sale:400000000:" data-label="Over ₦400m">Over ₦400m</option>
+                </optgroup>
+                <optgroup label="When renting, yearly">
+                  <option value="rent:0:7000000" data-label="Under ₦7m a year">Under ₦7m a year</option>
+                  <option value="rent:7000000:20000000" data-label="₦7m to ₦20m a year">₦7m to ₦20m a year</option>
+                  <option value="rent:20000000:40000000" data-label="₦20m to ₦40m a year">₦20m to ₦40m a year</option>
+                  <option value="rent:40000000:" data-label="Over ₦40m a year">Over ₦40m a year</option>
+                </optgroup>
+                <optgroup label="Short stay, nightly">
+                  <option value="short:0:150000" data-label="Under ₦150k a night">Under ₦150k a night</option>
+                  <option value="short:150000:300000" data-label="₦150k to ₦300k a night">₦150k to ₦300k a night</option>
+                  <option value="short:300000:" data-label="Over ₦300k a night">Over ₦300k a night</option>
+                </optgroup>
+              </select>
+              <p class="hint">Bands are absolute Naira figures, grouped by basis, so a yearly rent is never mixed
+                with an asking price or a nightly rate.</p>
+            </div>
+            <div class="field">
+              <label class="label" for="f-sort">Order by</label>
+              <select class="select" id="f-sort" name="sort" data-filter="sort">
+                <option value="featured" data-label="Featured first">Featured first</option>
+                <option value="newest" data-label="Newest listed">Newest listed</option>
+                <option value="price-asc" data-label="Price, low to high">Price, low to high</option>
+                <option value="price-desc" data-label="Price, high to low">Price, high to low</option>
+                <option value="area" data-label="Largest floor or plot area">Largest floor or plot area</option>
+                <option value="location" data-label="City, then area">City, then area</option>
+              </select>
+            </div>
+          </div>
+          <div class="link-row" style="margin-top:var(--s-5)">
+            <button class="btn" type="submit"><span data-icon="filter"></span>Update results</button>
+            <button class="btn btn--ghost" type="button" data-reset-form><span data-icon="refresh"></span>Reset filters</button>
+            <button class="btn btn--quiet" type="button" data-copy-link><span data-icon="copy"></span>Copy a link to these results</button>
+          </div>
+        </div>
+      </form>
+
+      <noscript>
+        <p class="notice notice--info" style="margin-top:var(--s-5)"><span data-icon="info"></span>
+          <span>Submitting this form asks the browser for the filtered page directly. The live counts, removable
+          filter chips and empty-result guidance need scripting, because the register itself is a script.</span></p>
+      </noscript>
+    </div>
+  </section>
+
+  <section class="section" id="results" style="padding-top:0">
+    <div class="container">
+      <div class="results-bar" id="results-bar" data-requires-record></div>
+      <div class="pcards" id="results-grid" data-requires-record>
+        <noscript><p>Read <code>data/properties.js</code> in the repository root to see the same catalogue the
+          register renders from.</p></noscript>
+      </div>
+      <p class="hint" style="margin-top:var(--s-6)">Cards show the price in the basis it is quoted in:
+        <span class="ref-chip">₦385m</span> is an asking price,
+        <span class="ref-chip">₦18m/yr</span> is annual rent,
+        <span class="ref-chip">₦145k/night</span> is a short-stay rate. Nothing here is sorted across those three
+        without saying so.</p>
+    </div>
+  </section>
+
+  <section class="section section--sunk">
+    <div class="container split">
+      <div>
+        <p class="kicker"><span class="num">02</span> Not on the list?</p>
+        <h2>Tell the desk what you are looking for</h2>
+        <p>Owners instruct us before they advertise, so part of the register is worked from the enquiry queue
+          rather than published. A short brief — area, bedrooms, budget, timing — usually turns up something
+          within a week.</p>
+      </div>
+      <div class="link-row">
+        <a class="btn btn--brass" href="contact.html?service=Sales%20and%20acquisitions">Brief the acquisitions desk</a>
+        <a class="btn btn--ghost" href="services.html#lettings">How lettings are run</a>
+      </div>
+    </div>
+  </section>
+
+</main>

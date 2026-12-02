@@ -1,0 +1,286 @@
+/* ============================================================================
+   Crestline Properties — marketing site layout
+   ----------------------------------------------------------------------------
+   Tokens, buttons, fields, tables, dialogs and feedback live in crestline.css
+   and are shared with the operations application. This file is the part that
+   belongs only to the public website: the masthead, the hero, the listing
+   card, the filter bar, the property detail page and the footer.
+
+   Layout rule that matters for assertion A02 (no horizontal overflow at 390px):
+   every grid track that can hold long unbroken content is declared
+   minmax(0, …), so a ₦385,000,000 price or a 60-character area name wraps
+   inside its column instead of pushing the page wider than the viewport.
+   ========================================================================== */
+
+/* --- 1. Masthead ---------------------------------------------------------- */
+
+.utility { background: var(--forest-deep); color: var(--sage-hi); }
+.utility__row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--s-4) var(--s-6); flex-wrap: wrap;
+  min-height: 42px; font-size: var(--fs-small);
+}
+.utility__list { display: flex; gap: var(--s-5); flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+.utility__list li { margin: 0; display: flex; align-items: center; gap: var(--s-2); }
+.utility a { color: var(--sage-hi); text-decoration: none; }
+.utility a:hover { color: var(--brass-hi); text-decoration: underline; }
+
+.site-header {
+  position: sticky; top: 0; z-index: 60;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.masthead__row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--s-5); min-height: 74px;
+}
+.masthead__actions { display: flex; align-items: center; gap: var(--s-3); }
+
+.nav__list { display: flex; align-items: center; gap: var(--s-1); margin: 0; padding: 0; list-style: none; }
+.nav__link {
+  display: inline-flex; align-items: center; min-height: var(--tap);
+  padding: 0 var(--s-4); border-radius: var(--r-md);
+  color: var(--ink); text-decoration: none; font-size: 0.9375rem; font-weight: 600;
+}
+.nav__link:hover { background: var(--paper-sunk); color: var(--ink); }
+.nav__link[aria-current="page"] { color: var(--forest); box-shadow: inset 0 -2px 0 var(--brass); }
+
+.nav-toggle { display: none; border-color: var(--line-strong); }
+
+@media (max-width: 940px) {
+  .nav { display: none; }
+  .nav.is-open {
+    display: block; position: absolute; left: 0; right: 0; top: 100%;
+    background: var(--paper); border-top: 1px solid var(--line);
+    box-shadow: var(--shadow-2); padding: var(--s-3) 0 var(--s-5);
+  }
+  .nav.is-open .nav__list { display: grid; gap: 2px; }
+  .nav.is-open .nav__link { width: 100%; }
+  .nav-toggle { display: inline-flex; }
+  .masthead__cta { display: none; }
+}
+
+/* --- 2. Hero -------------------------------------------------------------- */
+
+.hero { background: var(--forest); color: #e9f1ec; overflow: hidden; }
+.hero__grid {
+  display: grid; gap: clamp(var(--s-6), 5vw, var(--s-8));
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+  align-items: center;
+  padding-block: clamp(var(--s-7), 8vw, var(--s-9));
+}
+.hero h1 { color: #fbf8f1; margin-bottom: var(--s-4); }
+.hero__lead { color: #cfdcd5; font-size: var(--fs-lead); max-width: 46ch; }
+.hero__actions { display: flex; gap: var(--s-3); flex-wrap: wrap; margin-top: var(--s-6); }
+.hero__media { position: relative; }
+.hero__media img { border-radius: var(--r-lg); box-shadow: var(--shadow-3); }
+.hero__media::after {
+  content: ""; position: absolute; inset: 14px -14px -14px 14px;
+  border: 1px solid var(--brass); border-radius: var(--r-lg); z-index: 0; pointer-events: none;
+}
+.hero__media img { position: relative; z-index: 1; }
+
+@media (max-width: 940px) {
+  .hero__grid { grid-template-columns: minmax(0, 1fr); }
+  .hero__media::after { display: none; }
+}
+
+/* --- 3. Quick search (hero) and the filter bar ---------------------------- */
+
+.quicksearch {
+  margin-top: var(--s-7); background: var(--paper);
+  border: 1px solid var(--line); border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2); padding: var(--s-4);
+}
+.quicksearch__row { display: grid; gap: var(--s-3); grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto; align-items: end; }
+@media (max-width: 860px) { .quicksearch__row { grid-template-columns: minmax(0, 1fr); } }
+
+.filters { display: grid; gap: var(--s-4); }
+.filters__row { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1000px) { .filters__row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 620px) { .filters__row { grid-template-columns: minmax(0, 1fr); } }
+
+.results-bar {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: var(--s-4); flex-wrap: wrap; margin-bottom: var(--s-5);
+}
+.results-bar__count { font-weight: 600; color: var(--ink); }
+.active-filters { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; }
+.active-filters__label { font-size: var(--fs-small); color: var(--stone); }
+
+.filter-tag {
+  display: inline-flex; align-items: center; gap: var(--s-2);
+  min-height: 32px; padding: 0 var(--s-2) 0 var(--s-3);
+  border: 1px solid var(--line-strong); border-radius: var(--r-pill);
+  background: var(--paper); font-size: var(--fs-small);
+}
+.filter-tag button {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border: 0; border-radius: 50%;
+  background: transparent; color: var(--stone);
+}
+.filter-tag button:hover { background: var(--bad-pale); color: var(--bad); }
+
+/* --- 4. Property card ----------------------------------------------------- */
+
+.pcards { display: grid; gap: var(--s-5); grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+/* With nothing to show, the card is the only child of a three-column grid. Left
+   to itself it sits in the first track and the row reads as a broken layout, so
+   an empty result takes the whole row and centres in it. */
+.pcards > .empty:only-child { grid-column: 1 / -1; }
+.pcard { display: flex; flex-direction: column; overflow: hidden; transition: box-shadow var(--dur-2) var(--ease), transform var(--dur-2) var(--ease); }
+.pcard:hover { box-shadow: var(--shadow-2); transform: translateY(-2px); }
+.pcard:focus-within { box-shadow: var(--shadow-2); }
+
+.pcard__media { position: relative; background: var(--paper-sunk); line-height: 0; }
+.pcard__media img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.pcard__badges { position: absolute; left: var(--s-3); top: var(--s-3); display: flex; gap: var(--s-2); flex-wrap: wrap; }
+.pcard__body { padding: var(--s-5); display: flex; flex-direction: column; gap: var(--s-2); flex: 1; min-width: 0; }
+.pcard__ref { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.06em; color: var(--stone); }
+.pcard__title { font-size: var(--fs-h3); margin: 0; }
+.pcard__title a { color: var(--ink); text-decoration: none; }
+.pcard__title a:hover { color: var(--forest); text-decoration: underline; }
+.pcard__loc { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-small); color: var(--stone); }
+.pcard__specs { display: flex; gap: var(--s-4); flex-wrap: wrap; font-size: var(--fs-small); color: var(--stone); margin-top: var(--s-1); }
+.pcard__specs span { display: inline-flex; align-items: center; gap: 6px; }
+.pcard__foot {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: var(--s-3); margin-top: auto; padding-top: var(--s-4);
+  border-top: 1px solid var(--line);
+}
+.pcard__price { font-family: var(--font-display); font-size: 1.3rem; color: var(--ink); line-height: 1.1; }
+.pcard__unit { display: block; font-family: var(--font-text); font-size: 0.75rem; color: var(--stone); letter-spacing: 0.02em; }
+
+/* --- 5. Section furniture ------------------------------------------------- */
+
+.page-head { background: var(--paper); border-bottom: 1px solid var(--line); }
+.page-head__grid { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); padding-block: clamp(var(--s-6), 5vw, var(--s-8)); }
+.page-head p { color: var(--stone); }
+
+.crumbs { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; font-size: var(--fs-small); color: var(--stone); }
+.crumbs a { color: var(--stone); text-decoration: none; }
+.crumbs a:hover { color: var(--forest); text-decoration: underline; }
+.crumbs .ico { width: 14px; height: 14px; color: var(--line-strong); }
+
+.section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-5); flex-wrap: wrap; margin-bottom: var(--s-6); }
+.section-head__text { max-width: 62ch; }
+
+.stats { display: grid; gap: var(--s-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
+.stat { border-top: 2px solid var(--brass); padding-top: var(--s-3); }
+.stat__v { font-family: var(--font-display); font-size: var(--fs-h1); color: var(--ink); line-height: 1; }
+.stat__k { font-size: var(--fs-small); color: var(--stone); margin-top: var(--s-2); }
+
+.steps { display: grid; gap: var(--s-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+.step__n { font-family: var(--font-mono); font-size: var(--fs-h2); color: var(--brass-ink); line-height: 1; }
+.step h3 { margin-top: var(--s-3); }
+
+.svc { display: flex; gap: var(--s-4); align-items: flex-start; }
+.svc__icon {
+  width: 46px; height: 46px; border-radius: 50%;
+  background: var(--brass-pale); color: var(--brass-ink);
+  display: grid; place-items: center; flex: none;
+}
+.svc__icon .ico { width: 22px; height: 22px; }
+.svc__price { font-size: var(--fs-small); color: var(--stone); margin-top: var(--s-3); }
+.svc__price strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.taglist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.taglist li { display: flex; gap: var(--s-3); align-items: flex-start; margin: 0; color: var(--ink-soft); }
+.taglist .ico { width: 17px; height: 17px; color: var(--ok); margin-top: 5px; }
+
+/* --- 6. Property detail --------------------------------------------------- */
+
+.detail__grid {
+  display: grid; gap: clamp(var(--s-6), 4vw, var(--s-8));
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); align-items: start;
+}
+@media (max-width: 1000px) { .detail__grid { grid-template-columns: minmax(0, 1fr); } }
+
+.gallery { display: grid; gap: var(--s-4); }
+.gallery__main { background: var(--paper-sunk); border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--line); }
+.gallery__main img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.gallery__thumbs { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); }
+.thumb {
+  padding: 0; border: 2px solid var(--line); border-radius: var(--r-md);
+  background: var(--paper-sunk); overflow: hidden; line-height: 0;
+}
+.thumb img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.thumb[aria-pressed="true"] { border-color: var(--forest); }
+.thumb:hover { border-color: var(--brass); }
+
+/* .facts and .fact are brand primitives the desk draws too, so they live in
+   crestline.css section 12 with .person and .avatar. */
+
+.aside { position: sticky; top: 128px; display: grid; gap: var(--s-5); }
+@media (max-width: 1000px) { .aside { position: static; } }
+
+.price-summary { display: grid; gap: var(--s-2); font-size: var(--fs-small); }
+.price-summary__row { display: flex; justify-content: space-between; gap: var(--s-4); }
+.price-summary__row dt { color: var(--stone); }
+.price-summary__row dd { margin: 0; font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; }
+.price-summary__total { border-top: 1px solid var(--line-strong); margin-top: var(--s-2); padding-top: var(--s-3); }
+
+.consultant { display: flex; gap: var(--s-4); align-items: flex-start; }
+.consultant__who { min-width: 0; }
+/* .avatar lives in the shared design system (crestline.css, section 12): the
+   people blocks here and the consultant column in the operations desk are one
+   shape, and the desk does not load this file. */
+
+/* --- 7. Offices, people, timeline ----------------------------------------- */
+
+.office__grid { display: grid; gap: var(--s-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.office__meta { display: grid; gap: var(--s-2); font-size: var(--fs-small); color: var(--stone); }
+.office__meta p { margin: 0; }
+
+.people { display: grid; gap: var(--s-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.person__line { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-small); color: var(--stone); margin-top: var(--s-2); }
+
+.timeline { display: grid; gap: var(--s-5); margin: 0; padding: 0 0 0 var(--s-5); list-style: none; border-left: 1px solid var(--line); }
+.timeline li { position: relative; margin: 0; }
+.timeline li::before {
+  content: ""; position: absolute; left: calc(-1 * var(--s-5) - 4px); top: 9px;
+  width: 7px; height: 7px; border-radius: 50%; background: var(--brass);
+}
+.timeline__y { font-family: var(--font-mono); font-size: var(--fs-small); color: var(--brass-ink); letter-spacing: 0.06em; }
+
+/* --- 8. Footer ------------------------------------------------------------ */
+
+.footer { background: var(--forest-deep); color: var(--sage-hi); }
+.footer__grid {
+  display: grid; gap: var(--s-7) var(--s-6);
+  grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr));
+  padding-block: clamp(var(--s-7), 6vw, var(--s-8)) var(--s-6);
+}
+@media (max-width: 900px) { .footer__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 560px) { .footer__grid { grid-template-columns: minmax(0, 1fr); } }
+.footer h3, .footer h4 { color: #fbf8f1; font-size: 0.8125rem; letter-spacing: 0.14em; text-transform: uppercase; font-family: var(--font-text); margin-bottom: var(--s-4); }
+.footer p { color: var(--sage-hi); }
+.footer__links { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.footer__links li { margin: 0; }
+.footer a { color: var(--sage-hi); text-decoration: none; font-size: var(--fs-small); }
+.footer a:hover { color: var(--brass-hi); text-decoration: underline; }
+.footer__base {
+  display: flex; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap;
+  border-top: 1px solid rgba(168, 189, 180, 0.22);
+  padding-block: var(--s-5); font-size: 0.8125rem; color: var(--sage-hi);
+}
+.footer__base p { margin: 0; font-size: 0.8125rem; }
+
+/* --- 9. Odds and ends ------------------------------------------------------ */
+
+.split { display: grid; gap: clamp(var(--s-6), 4vw, var(--s-8)); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+@media (max-width: 880px) { .split { grid-template-columns: minmax(0, 1fr); } }
+
+.figure-frame { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-4); box-shadow: var(--shadow-1); }
+
+.imgbox { background: var(--paper-sunk); border-radius: var(--r-md); overflow: hidden; }
+.imgbox img { width: 100%; height: auto; }
+
+.link-row { display: flex; gap: var(--s-4); flex-wrap: wrap; align-items: center; }
+.ref-chip { font-family: var(--font-mono); font-size: 0.75rem; color: var(--brass-ink); background: var(--brass-pale); padding: 2px 8px; border-radius: var(--r-sm); }
+
+[data-reveal] { opacity: 0; transform: translateY(10px); transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease); }
+[data-reveal].is-in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] { opacity: 1; transform: none; transition: none; }
+}

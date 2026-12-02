@@ -1,0 +1,21 @@
+# Run artefacts: written by the harnesses, machine-specific, reproducible from the tools
+evidence/
+shots/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Scratch and browser profiles
+tmp/
+.tmp/
+chrome-profile-*/
+*.dom.html
+
+# OS and editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.idea/
+.vscode/

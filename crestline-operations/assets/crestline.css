@@ -1,0 +1,630 @@
+/* ============================================================================
+   Crestline Properties — shared design system
+   ----------------------------------------------------------------------------
+   This file is the single source of the brand: colour, type, spacing and the
+   primitives (buttons, fields, badges, tables, dialogs, toasts) used by both
+   the marketing site and the operations application. It is copied
+   byte-identically into ../crestline-operations/assets/crestline.css, and
+   tools/brand-check.sh fails if the two copies ever differ, so "the two
+   products share one identity" is a checked claim rather than an intention.
+
+   Every colour pair used for text is measured by the assertion harness at
+   three viewports; nothing here is asserted to be accessible by eye.
+
+   No webfonts, no CDN, no build step: the type stacks name faces that ship
+   with Windows and fall back to the platform UI font elsewhere, so a reviewer
+   opening index.html from disk sees exactly what was tested.
+
+   Class reserve. This file is the design system for two products, so some
+   primitives are specified for the operations desk and never drawn by the
+   marketing site. They are named below, and tests/unit.js fails on a rule that
+   is neither used by this site nor listed here — a shared stylesheet may carry
+   a declared reserve, but it may not accumulate anonymous CSS. A name listed
+   here must also still exist as a rule, which the same row checks from the
+   other direction.
+   RESERVE-OPS: table table-wrap cell-title tnum grid--4 container--wide
+   RESERVE-OPS: avatar--sm badge--bad btn--danger crest-dialog crest-dialog__head
+   RESERVE-OPS: crest-dialog__body crest-dialog__foot ico--sm ico--lg ico--xl
+   RESERVE-OPS: ico-slot inline-form skeleton--block
+   ========================================================================== */
+
+/* --- 1. Tokens ----------------------------------------------------------- */
+
+:root {
+  /* Brand: deep forest green, brass, warm bone paper. Chosen so the site does
+     not read as a blue SaaS template, and so a printed page still holds up in
+     greyscale. */
+  --ink: #0f1d1a;          /* headings, primary text on paper        */
+  --ink-soft: #24382f;     /* body text on paper                     */
+  --forest: #14453c;       /* brand fill, nav, sidebar               */
+  --forest-deep: #0c2f28;  /* hover/pressed on forest                */
+  --sage: #4f6b61;         /* secondary labels, captions on light    */
+  --stone: #5b5850;        /* muted body text (AA on --bone)         */
+  --brass: #c89a54;        /* rules, icons, marks — not body text    */
+  --brass-ink: #7c5314;    /* the brass used *as* text on light      */
+  --brass-hi: #e0b070;     /* the brass used *as* text on forest     */
+  --sage-hi: #a8bdb4;      /* muted body text on forest              */
+  --brass-pale: #f2e5cd;   /* brass tint backgrounds                 */
+  --bone: #f5f1e8;         /* page background                        */
+  --paper: #fffdf8;        /* cards, inputs, raised surfaces         */
+  --paper-sunk: #efe9dc;   /* wells, table headers                   */
+  --line: #d8d2c4;         /* hairlines on paper                     */
+  --line-strong: #b9b2a2;  /* input borders, dividers that must hold */
+
+  /* State colours are all dark enough to carry text on --paper. */
+  --ok: #1f6b4d;
+  --ok-pale: #e0efe6;
+  --warn: #8a5a12;
+  --warn-pale: #f7ecd8;
+  --bad: #9c3324;
+  --bad-pale: #f7e3df;
+  --info: #2b5a6b;
+  --info-pale: #e2edf1;
+
+  /* Type. Display is a serif that ships with Windows so headings have a
+     voice without a font download; body is the platform UI face. */
+  --font-display: "Sitka Display", "Cambria", "Georgia", "Times New Roman", serif;
+  --font-text: "Segoe UI Variable Text", "Segoe UI", "Verdana", system-ui, sans-serif;
+  --font-mono: "Consolas", "Lucida Console", monospace;
+
+  /* Fluid scale. The clamp() bands are what assertion A10 measures: an 8px
+     heading at 390px and a 40px display at 1440px, from one declaration. */
+  --fs-display: clamp(2rem, 1.24rem + 3.1vw, 3.25rem);
+  --fs-h1: clamp(1.75rem, 1.2rem + 2.2vw, 2.625rem);
+  --fs-h2: clamp(1.4rem, 1.05rem + 1.4vw, 2rem);
+  --fs-h3: clamp(1.15rem, 1.02rem + 0.55vw, 1.375rem);
+  --fs-lead: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  --fs-body: 1rem;
+  --fs-small: 0.875rem;
+  --fs-kicker: 0.75rem;
+
+  --lh-tight: 1.14;
+  --lh-body: 1.65;
+  --track-kicker: 0.14em;
+
+  /* 4px spacing scale. --gutter is the one number that keeps the container
+     inset from both edges at every width. */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+  --s-9: 96px;
+  --gutter: clamp(20px, 5vw, 56px);
+  --maxw: 1180px;
+  --maxw-read: 72ch;
+  --maxw-app: 1500px;
+
+  --r-sm: 3px;
+  --r-md: 6px;
+  --r-lg: 10px;
+  --r-pill: 999px;
+
+  --shadow-1: 0 1px 2px rgba(15, 29, 26, 0.07), 0 2px 8px rgba(15, 29, 26, 0.05);
+  --shadow-2: 0 2px 4px rgba(15, 29, 26, 0.08), 0 12px 28px rgba(15, 29, 26, 0.12);
+  --shadow-3: 0 24px 60px rgba(12, 47, 40, 0.28);
+
+  --tap: 44px; /* assertion A07: minimum height of a primary target. Controls
+                  nested inside a target that already meets this — the remove
+                  button in a filter chip — keep the 24px WCAG 2.2 AA floor and
+                  are graded separately, not exempted. */
+  --dur-1: 120ms;
+  --dur-2: 220ms;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ring: 0 0 0 2px var(--paper), 0 0 0 4px var(--forest);
+}
+
+/* --- 2. Reset ------------------------------------------------------------ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bone);
+  color: var(--ink-soft);
+  font-family: var(--font-text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4 {
+  margin: 0 0 var(--s-3);
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+}
+h1 { font-size: var(--fs-h1); }
+h2 { font-size: var(--fs-h2); }
+h3 { font-size: var(--fs-h3); }
+h4 { font-size: 1.0625rem; }
+p { margin: 0 0 var(--s-4); max-width: var(--maxw-read); }
+p:last-child { margin-bottom: 0; }
+
+a { color: var(--forest); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { color: var(--brass-ink); }
+
+img, svg, video { max-width: 100%; height: auto; display: block; }
+
+ul, ol { margin: 0 0 var(--s-4); padding-left: 1.2em; }
+li { margin-bottom: var(--s-2); }
+
+figure { margin: 0; }
+figcaption { font-size: var(--fs-small); color: var(--stone); margin-top: var(--s-2); }
+
+table { border-collapse: collapse; width: 100%; }
+caption { text-align: left; font-size: var(--fs-small); color: var(--stone); padding-bottom: var(--s-2); }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+hr { border: 0; border-top: 1px solid var(--line); margin: var(--s-6) 0; }
+
+/* --- 3. Accessibility plumbing ------------------------------------------- */
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+.skip-link {
+  position: absolute; left: var(--s-3); top: -100px; z-index: 90;
+  background: var(--ink); color: #fff; padding: var(--s-3) var(--s-5);
+  border-radius: var(--r-md); text-decoration: none; font-weight: 600;
+  transition: top var(--dur-2) var(--ease);
+}
+.skip-link:focus { top: var(--s-3); color: #fff; }
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+  border-radius: var(--r-sm);
+}
+/* Inside dark surfaces the ring needs the light pair to stay visible. */
+.on-dark :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  --ring: 0 0 0 2px var(--forest), 0 0 0 4px var(--brass);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* --- 4. Layout ----------------------------------------------------------- */
+
+.container {
+  width: 100%;
+  max-width: var(--maxw);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.container--wide { max-width: var(--maxw-app); }
+
+.section { padding-block: clamp(var(--s-7), 7vw, var(--s-9)); }
+.section--tight { padding-block: var(--s-7); }
+.section--sunk { background: var(--paper); border-block: 1px solid var(--line); }
+
+.stack > * + * { margin-top: var(--s-4); }
+.stack--loose > * + * { margin-top: var(--s-6); }
+
+.kicker {
+  font-size: var(--fs-kicker);
+  letter-spacing: var(--track-kicker);
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--brass-ink);
+  margin: 0 0 var(--s-3);
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.kicker::before {
+  content: "";
+  width: 28px; height: 1px;
+  background: var(--brass);
+  flex: none;
+}
+.on-dark .kicker { color: var(--brass-hi); }
+
+/* Numbered section marker: the editorial device that carries through both
+   products. Decorative, so it is hidden from assistive tech. */
+.num {
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  color: var(--sage);
+  letter-spacing: 0.06em;
+}
+
+.grid { display: grid; gap: var(--s-5); }
+.grid--2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.grid--3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.grid--4 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
+
+.lead { font-size: var(--fs-lead); color: var(--ink-soft); }
+.muted { color: var(--stone); }
+.small { font-size: var(--fs-small); }
+.tnum { font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+
+/* --- 5. Buttons ---------------------------------------------------------- */
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
+  min-height: var(--tap);
+  padding: 0 var(--s-5);
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  background: var(--forest);
+  color: #fff;
+  transition: background var(--dur-1) var(--ease), transform var(--dur-1) var(--ease),
+              box-shadow var(--dur-1) var(--ease);
+}
+.btn:hover { background: var(--forest-deep); color: #fff; }
+.btn:active { transform: translateY(1px); }
+.btn[disabled], .btn[aria-disabled="true"] {
+  background: var(--paper-sunk); color: var(--sage); border-color: var(--line);
+  cursor: not-allowed; transform: none;
+}
+
+.btn--brass { background: var(--brass); color: var(--ink); }
+.btn--brass:hover { background: #d9ab66; color: var(--ink); }
+
+.btn--ghost { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+.btn--ghost:hover { background: var(--paper-sunk); color: var(--ink); border-color: var(--sage); }
+
+.btn--quiet { background: transparent; border-color: transparent; color: var(--forest); }
+.btn--quiet:hover { background: var(--paper-sunk); color: var(--ink); }
+
+.btn--danger { background: var(--bad); color: #fff; }
+.btn--danger:hover { background: #83291c; color: #fff; }
+
+.btn--sm { min-height: var(--tap); padding: 0 var(--s-4); font-size: var(--fs-small); }
+.btn--block { width: 100%; }
+
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--tap); height: var(--tap);
+  border: 1px solid transparent; border-radius: var(--r-md);
+  background: transparent; color: var(--ink);
+}
+.icon-btn:hover { background: var(--paper-sunk); border-color: var(--line); }
+.icon-btn svg { width: 20px; height: 20px; }
+
+/* --- 6. Badges, chips, tags ---------------------------------------------- */
+
+.badge {
+  display: inline-flex; align-items: center; gap: var(--s-2);
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.badge--ok { background: var(--ok-pale); color: var(--ok); border-color: transparent; }
+.badge--warn { background: var(--warn-pale); color: var(--warn); border-color: transparent; }
+.badge--bad { background: var(--bad-pale); color: var(--bad); border-color: transparent; }
+.badge--info { background: var(--info-pale); color: var(--info); border-color: transparent; }
+.badge--brass { background: var(--brass-pale); color: var(--brass-ink); border-color: transparent; }
+.badge--plain::before { display: none; }
+
+/* The listing header carries the same pair the register card overlays, so the
+   status reads identically in both places. */
+.detail__badges { display: flex; gap: var(--s-2); flex-wrap: wrap; margin: var(--s-3) 0 0; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: var(--s-2);
+  min-height: var(--tap);
+  padding: 0 var(--s-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: var(--fs-small);
+}
+.chip[aria-pressed="true"] {
+  background: var(--forest); border-color: var(--forest); color: #fff; font-weight: 600;
+}
+.chip:hover { border-color: var(--sage); }
+
+/* --- 7. Cards ------------------------------------------------------------ */
+
+.card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+}
+.card--flat { box-shadow: none; }
+.card--edge { border-top: 3px solid var(--brass); }
+.card__body { padding: var(--s-5); }
+.card__body--loose { padding: var(--s-6); }
+
+.rule-card {
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  box-shadow: none;
+  padding-top: var(--s-5);
+}
+
+/* --- 8. Forms ------------------------------------------------------------ */
+
+.field { margin-bottom: var(--s-5); }
+.field:last-child { margin-bottom: 0; }
+
+.label {
+  display: block;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: var(--s-2);
+  letter-spacing: 0.01em;
+}
+.label .req, .check .req { color: var(--bad); margin-left: 2px; }
+
+.input, .select, .textarea {
+  display: block;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 10px var(--s-4);
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  transition: border-color var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease);
+}
+.textarea { min-height: 120px; resize: vertical; line-height: 1.6; }
+.input::placeholder, .textarea::placeholder { color: var(--sage); }
+.input:hover, .select:hover, .textarea:hover { border-color: var(--sage); }
+
+.select {
+  appearance: none;
+  padding-right: var(--s-7);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235b5850' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--s-4) center;
+}
+
+.hint { font-size: 0.8125rem; color: var(--stone); margin-top: var(--s-2); }
+.error-text {
+  display: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--bad);
+  margin-top: var(--s-2);
+}
+.field--invalid .error-text { display: block; }
+.field--invalid .input,
+.field--invalid .select,
+.field--invalid .textarea { border-color: var(--bad); background: #fffafa; }
+.field--invalid .label { color: var(--bad); }
+
+.check {
+  display: flex; align-items: flex-start; gap: var(--s-3);
+  font-size: var(--fs-small); color: var(--ink-soft);
+}
+.check input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--forest); }
+
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; font-weight: 700; color: var(--ink); margin-bottom: var(--s-3); }
+
+.form-grid { display: grid; gap: var(--s-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+
+/* One row of controls that should read as a single group rather than four
+   floating fields. The desk's filter bars and its note composer are both of
+   this shape, which is why the rule lives here and not in the desk's own
+   stylesheet: the marketing site never draws it. */
+.inline-form { display: flex; gap: var(--s-3); flex-wrap: wrap; align-items: flex-end; }
+.inline-form > * { flex: 1 1 auto; min-width: 0; }
+
+/* --- 9. Tables ----------------------------------------------------------- */
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--paper);
+}
+.table { min-width: 680px; font-size: var(--fs-small); }
+.table caption { padding: var(--s-4) var(--s-5) 0; }
+.table th, .table td {
+  text-align: left;
+  padding: var(--s-3) var(--s-4);
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.table thead th {
+  background: var(--paper-sunk);
+  color: var(--ink);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  position: sticky; top: 0; z-index: 1;
+}
+.table tbody tr:last-child td { border-bottom: 0; }
+.table tbody tr:hover { background: #faf7f0; }
+.table td.num, .table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.table th[aria-sort] { cursor: pointer; }
+.table th[aria-sort]:hover { color: var(--brass-ink); }
+.table .cell-title { font-weight: 600; color: var(--ink); }
+
+/* --- 10. Feedback -------------------------------------------------------- */
+
+.notice {
+  display: flex; gap: var(--s-3); align-items: flex-start;
+  padding: var(--s-4) var(--s-5);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--sage);
+  border-radius: var(--r-md);
+  background: var(--paper);
+  font-size: var(--fs-small);
+}
+.notice--ok { border-left-color: var(--ok); background: var(--ok-pale); color: #14402f; }
+.notice--warn { border-left-color: var(--warn); background: var(--warn-pale); color: #5c3c0c; }
+.notice--bad { border-left-color: var(--bad); background: var(--bad-pale); color: #6d2318; }
+.notice--info { border-left-color: var(--info); background: var(--info-pale); color: #1d4152; }
+.notice h4 { margin: 0 0 2px; font-family: var(--font-text); font-size: 0.9375rem; }
+
+.toast-region {
+  position: fixed; right: var(--s-5); bottom: var(--s-5); z-index: 80;
+  display: flex; flex-direction: column; gap: var(--s-3);
+  width: min(360px, calc(100vw - 40px));
+  pointer-events: none;
+}
+.toast {
+  pointer-events: auto;
+  display: flex; align-items: flex-start; gap: var(--s-3);
+  padding: var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--ink);
+  color: #f3efe6;
+  box-shadow: var(--shadow-2);
+  font-size: var(--fs-small);
+  animation: toast-in var(--dur-2) var(--ease);
+}
+.toast__dot { width: 9px; height: 9px; border-radius: 50%; background: var(--brass); margin-top: 6px; flex: none; }
+.toast--ok .toast__dot { background: #6fd0a4; }
+.toast--bad .toast__dot { background: #f08b76; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+
+.empty {
+  display: grid; justify-items: center; align-content: center; gap: var(--s-3);
+  text-align: center;
+  padding: var(--s-8) var(--s-5);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-lg);
+  background: var(--paper);
+  color: var(--stone);
+}
+.empty__mark { color: var(--sage); }
+.empty h3 { margin: 0; }
+
+.skeleton {
+  border-radius: var(--r-md);
+  background: linear-gradient(90deg, var(--paper-sunk) 0%, #f7f2e7 50%, var(--paper-sunk) 100%);
+  background-size: 200% 100%;
+  animation: skel 1.1s linear infinite;
+}
+@keyframes skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.skeleton--line { height: 12px; margin-bottom: var(--s-2); }
+.skeleton--block { height: 160px; }
+
+/* --- 11. Dialog ---------------------------------------------------------- */
+
+dialog.crest-dialog {
+  width: min(520px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--paper);
+  color: var(--ink-soft);
+  box-shadow: var(--shadow-3);
+}
+dialog.crest-dialog::backdrop { background: rgba(12, 31, 27, 0.55); }
+.crest-dialog__head {
+  padding: var(--s-5) var(--s-6);
+  border-bottom: 1px solid var(--line);
+}
+.crest-dialog__head h2, .crest-dialog__head h3 { margin: 0; font-size: var(--fs-h3); }
+.crest-dialog__body { padding: var(--s-6); }
+.crest-dialog__foot {
+  display: flex; justify-content: flex-end; gap: var(--s-3); flex-wrap: wrap;
+  padding: var(--s-4) var(--s-6);
+  border-top: 1px solid var(--line);
+  background: var(--bone);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+}
+
+/* --- 12. Crestline marks -------------------------------------------------- */
+
+.brandmark { display: inline-flex; align-items: center; gap: var(--s-3); text-decoration: none; }
+.brandmark__glyph { width: 34px; height: 34px; flex: none; }
+.brandmark__text { display: flex; flex-direction: column; line-height: 1.05; }
+.brandmark__name {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+.brandmark__sub {
+  font-size: 0.5625rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--brass-ink);
+  font-weight: 700;
+}
+.on-dark .brandmark__name { color: #fbf8f1; }
+.on-dark .brandmark__sub { color: var(--brass-hi); }
+
+/* A person's initials in a circle. The site draws .avatar beside a consultant's
+   name; the desk draws .avatar--sm in a table cell beside the consultant who
+   wrote a note. One shape, two densities, so a face appearing in both products
+   is marked the same way. */
+.avatar {
+  width: 54px; height: 54px; border-radius: 50%; flex: none;
+  background: var(--forest); color: #fbf8f1;
+  display: grid; place-items: center;
+  font-family: var(--font-display); font-size: 1.05rem; letter-spacing: 0.05em;
+}
+.avatar--sm { width: 40px; height: 40px; font-size: 0.85rem; }
+
+/* A person is one shape in both products: the about page introduces a
+   consultant, the operations desk attributes a note to one. The public site
+   already drew these rules from its own stylesheet, which the desk never loads,
+   so the primitive moved here rather than being written a second time — with the
+   avatar above it, the pair is the whole component. */
+.person { display: flex; gap: var(--s-4); align-items: flex-start; }
+.person__body { min-width: 0; }
+.person__role { font-size: var(--fs-small); color: var(--stone); }
+
+/* A row of short figures with a brass rule above each one. Used for the property
+   facts on a listing page and the recorded figures on a desk record. Each track
+   is minmax(0, …) so a ₦385,000,000 price wraps inside its column instead of
+   widening the page at 390px. */
+.facts { display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); }
+.fact { border-top: 2px solid var(--brass); padding-top: var(--s-3); }
+.fact__k { font-size: var(--fs-kicker); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--stone); }
+.fact__v { font-family: var(--font-display); font-size: 1.25rem; color: var(--ink); margin-top: 2px; }
+
+/* --- 13. Icons ------------------------------------------------------------
+   Every glyph is generated into assets/crestline/icons.js on one 24px grid at
+   one stroke weight, drawn in currentColor so it inherits the text colour of
+   whatever it sits in. The three sizes below are the only icon dimensions the
+   two products use; an icon that needs a fourth is a design-system change,
+   not a one-off style. */
+
+.ico { width: 20px; height: 20px; flex: none; }
+/* The reset makes every svg block-level, which is right for a figure and
+   wrong for a glyph sitting in a sentence. -0.28em puts the optical centre on
+   the text baseline rather than the alphabetic one. */
+.ico { display: inline-block; vertical-align: -0.28em; }
+.ico--sm { width: 16px; height: 16px; }
+.ico--lg { width: 28px; height: 28px; }
+.ico--xl { width: 40px; height: 40px; }
+
+.ico-slot { display: inline-flex; align-items: center; justify-content: center; }
+

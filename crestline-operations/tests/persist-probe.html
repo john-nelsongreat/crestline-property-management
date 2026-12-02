@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Crestline Operations — persistence probe</title>
+<!--
+  Standalone probe, deliberately NOT part of tests/check.html.
+
+  The desk's contract is that a record written in one browser session is still
+  there in the next. check.html cannot test that: its harness reloads the page
+  inside one Chrome process, so localStorage is never asked to survive a process
+  exit. This page is loaded twice by tools/persist-probe.sh against ONE
+  --user-data-dir, once to write and once to read, with a third load against a
+  fresh profile as the control.
+
+  Output is one "KEY value" line per phase inside the results pre-element, so
+  the runner can grade it without a DOM library. Never write the opening tag of
+  that element anywhere else in this file: the runner locates the output by
+  searching for it, and a second copy inside a comment makes it grade the
+  comment instead of the run.
+
+    PHASE write|read|control
+    PROBLEM null            addEnquiry's own verdict
+    REF ENQ-...             the reference the write produced
+    BEFORE 34 AFTER 35      record counts around the write
+    DIGEST 8 hex            FNV-1a of the stored enquiry envelope
+    HASREF true|false       whether the named reference is in storage now
+-->
+</head>
+<body>
+<pre id="results">RUNNING</pre>
+<script src="../data/properties.js"></script>
+<script src="../assets/catalogue.js"></script>
+<script src="../data/seed.js"></script>
+<script src="../assets/store.js"></script>
+<script>
+(function () {
+  "use strict";
+  var out = document.getElementById("results");
+  var q = new URLSearchParams(window.location.search);
+  var phase = q.get("phase") || "read";
+  var wantRef = q.get("ref") || "";
+  var lines = [];
+
+  function say(k, v) { lines.push(k + " " + v); }
+  function fnv(str) {
+    var h = 0x811c9dc5, i;
+    for (i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
+    }
+    return ("00000000" + h.toString(16)).slice(-8);
+  }
+
+  var S = window.CRESTLINE_OPS_STORE;
+  if (!S || !S.addEnquiry) {
+    say("PHASE", phase); say("PROBLEM", "no-store");
+    out.textContent = lines.join("\n") + "\nFINISHED 1";
+    return;
+  }
+  var key = S.keys().enquiries;
+  var raw = window.localStorage.getItem(key);
+
+  say("PHASE", phase);
+  say("RAWBEFORE", raw === null ? "absent" : fnv(raw));
+
+  if (phase === "write") {
+    var before = S.enquiries(window.localStorage).records.length;
+    var res = S.addEnquiry(window.localStorage, {
+      name: "Ada Obi",
+      phone: "0803 412 7788",
+      message: "Written by the persistence probe in the first browser session.",
+      propertyRef: null,
+      intent: "Instruction request"
+    }, "persistence-probe", "2026-12-02T03:00:00.000Z");
+    say("PROBLEM", String(res.problem));
+    say("REF", res.record ? String(res.record.ref) : "none");
+    say("BEFORE", before);
+    say("AFTER", S.enquiries(window.localStorage).records.length);
+  } else {
+    var st = S.enquiries(window.localStorage);
+    var found = false, i;
+    for (i = 0; i < st.records.length; i++) {
+      if (String(st.records[i].ref) === wantRef) { found = true; break; }
+    }
+    say("PROBLEM", "null");
+    say("REF", wantRef || "none");
+    say("BEFORE", st.records.length);
+    say("AFTER", st.records.length);
+    say("HASREF", found ? "true" : "false");
+  }
+
+  var after = window.localStorage.getItem(key);
+  say("DIGEST", after === null ? "absent" : fnv(after));
+  say("KEYS", Object.keys(window.localStorage).sort().join(","));
+  out.textContent = lines.join("\n") + "\nFINISHED 1";
+})();
+</script>
+</body>
+</html>

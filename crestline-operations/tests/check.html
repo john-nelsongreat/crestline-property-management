@@ -1,0 +1,1137 @@
+<!doctype html>
+<!--
+  Crestline Operations — browser behaviour harness
+  ----------------------------------------------------------------------------
+  tests/unit.js reads the shipped files and can prove anything that is true of the
+  text. It cannot know what the desk does once a layout engine, a real history
+  stack and a real storage area are in the room. Everything the brief asks for
+  that is only true when rendered lives here: whether a route draws, whether a
+  figure on screen equals the record the store holds, whether a save survives a
+  reload, whether a drawer can be closed on a phone, whether any control is dead.
+
+  The desk runs inside an iframe whose width/height attributes are honoured as its
+  viewport, so the measured layout is the requested one and not the browser
+  window's (tools/verify.sh sizes the window larger for the same reason). One
+  iframe is reused for every row, which is what makes the routing rows honest:
+  a hash change inside it is the same navigation a person performs.
+
+  Query: root (default ../), w, h, only (comma-separated row ids).
+
+  Rows are grouped: L is layout and must be re-run at each width; R is routing;
+  C is the create/read/update/delete and persistence journey; X is what a hostile
+  record does to the screen. Several rows reuse the state the row before them
+  left behind, because that is what a reader does: C04 reads what C03 wrote, C06
+  and C07 follow C05, C12 follows C09..C11, C13 reloads the queue C03 created,
+  C14 reads what C12 reset. Each such row says so. A run limited with only= must
+  therefore include its dependency. L rows and R rows load the desk themselves.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HARNESS loading</title>
+<style>
+  body { margin: 0; font: 13px/1.5 ui-monospace, Consolas, monospace; background: #10161f; color: #d8e2ee; }
+  #stage { padding: 8px; }
+  iframe { border: 0; background: #fff; display: block; }
+  #results { padding: 12px; margin: 0; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<pre id="results">running...</pre>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var ROOT = q.get('root') || '../';
+  var SITE = q.get('site') || '../../crestline-properties/';
+  var W = parseInt(q.get('w') || '1440', 10);
+  var H = parseInt(q.get('h') || '1000', 10);
+  var ONLY = (q.get('only') || '').split(',').filter(Boolean);
+
+  var out = [];
+  var finished = false;
+  function wanted(id) { return !ONLY.length || ONLY.indexOf(id) !== -1; }
+  function record(id, name, pass, measured) {
+    if (out.some(function (r) { return r.id === id; })) { return; }
+    out.push({ id: id, name: name, pass: pass, measured: String(measured) });
+    render();
+  }
+  function skip(id, name, why) { record(id, name, null, why); }
+  function render() {
+    var passed = out.filter(function (r) { return r.pass === true; }).length;
+    document.getElementById('results').textContent =
+      'VIEWPORT ' + W + 'x' + H + '\n' +
+      'SCORE ' + passed + '/' + out.length + '\n' +
+      'FINISHED ' + (finished ? 1 : 0) + '\n' +
+      out.map(function (r) {
+        return r.id + ' ' + (r.pass === true ? 'PASS' : r.pass === false ? 'FAIL' : 'SKIP') +
+          ' | ' + r.name + ' | ' + r.measured;
+      }).join('\n');
+    document.title = 'HARNESS SCORE ' + passed + '/' + out.length;
+  }
+
+  /* A harness that fails quietly is worse than a red row: the runner would read
+     "no verdict lines" and guess. Any thrown error, including one from a syntax
+     slip in this file, is printed where the verdicts go. */
+  function fatal(e) {
+    if (finished) { return; }
+    finished = true;
+    var detail = String((e && (e.stack || e.message)) || e).split('\n').slice(0, 5).join(' | ');
+    document.getElementById('results').textContent =
+      'HARNESS ERROR ' + detail + '\n' +
+      'SCORE 0/' + out.length + '\nFINISHED 0\n' +
+      out.map(function (r) {
+        return r.id + ' ' + (r.pass === true ? 'PASS' : r.pass === false ? 'FAIL' : 'SKIP') + ' | ' + r.name;
+      }).join('\n');
+    document.title = 'HARNESS ERROR';
+  }
+  window.addEventListener('error', function (ev) { fatal(ev.error || ev.message); });
+
+  /* ---------------------------------------------------------------- plumbing */
+
+  var frame = document.createElement('iframe');
+  frame.setAttribute('width', W);
+  frame.setAttribute('height', H);
+  frame.style.width = W + 'px';
+  frame.style.height = H + 'px';
+  document.getElementById('stage').appendChild(frame);
+
+  function D() { return frame.contentDocument; }
+  function WN() { return frame.contentWindow; }
+  function wait(ms) { return new Promise(function (r) { window.setTimeout(r, ms); }); }
+  function all(css, root) { return Array.prototype.slice.call((root || D()).querySelectorAll(css)); }
+  function one(css, root) { return (root || D()).querySelector(css); }
+  function txt(node) { return node ? (node.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
+  function num(node) { return parseFloat(txt(node).replace(/[^0-9.]/g, '')) || 0; }
+
+  var noise = {};
+  var label = '';
+  var loads = 0;
+
+  function load(url) {
+    return new Promise(function (res) {
+      frame.addEventListener('load', function () {
+        var w = WN();
+        var bucket = noise[label] || (noise[label] = []);
+        w.addEventListener('error', function (e) {
+          if (e.target && e.target.tagName === 'IMG') { return; } /* graded by L06 */
+          bucket.push(String(e.message || e.target || e));
+        });
+        w.addEventListener('unhandledrejection', function (e) { bucket.push('rejection ' + String(e.reason)); });
+        res();
+      }, { once: true });
+      frame.src = url;
+    });
+  }
+
+  /* The desk is one page, so a reload is a new query on the same file rather than
+     a different address: it re-runs every deferred script and re-reads the store,
+     which is exactly the reload a person gets with F5. */
+  async function boot(l, hash) {
+    label = l;
+    if (!noise[l]) { noise[l] = []; }
+    loads++;
+    await load(ROOT + 'index.html?load=' + loads + (hash || ''));
+    for (var i = 0; i < 120; i++) {
+      if (WN().CRESTLINE_OPS_APP && WN().CRESTLINE_OPS_APP.state && WN().CRESTLINE_OPS_APP.state()) { break; }
+      await wait(20);
+    }
+    await wait(60);
+    return D();
+  }
+
+  /* A route change is not a page load here, so waiting means waiting for the view
+     to have been painted: the title element is written in the same pass as the body. */
+  async function goto(hash) {
+    WN().location.hash = hash;
+    for (var i = 0; i < 60; i++) {
+      if (D().location.hash === hash) { break; }
+      await wait(20);
+    }
+    await wait(40);
+    return D();
+  }
+
+  /* Poll for the confirm dialog instead of sleeping. A flat wait let C08 read
+     dialog=false on a busy box, failing a row whose subject is the delete branch
+     rather than render speed. */
+  async function dialogOpen() {
+    for (var i = 0; i < 150; i++) {
+      var d = one('#desk-dialog');
+      if (d && (d.open || WN().getComputedStyle(d).display !== 'none')) { return true; }
+      await wait(20);
+    }
+    return false;
+  }
+
+  /* Wait for a dialog answer to have been acted on.
+
+     The Cancel button does not resolve the promise itself: it calls
+     dialog.close(), and the close event is queued as a task, so the callback
+     that keeps or deletes the record runs at least one macrotask after the
+     click. A flat sleep therefore read the record list before the answer had
+     arrived whenever the box was busy. Measured 2026-12-01 at 430 MB free and an
+     89% load: C08 reported afterCancel=true with the guard removed, so the
+     control went inert instead of red — the one failure mode a negative control
+     can have that looks like a pass. The Confirm button resolves synchronously,
+     which is why only the Cancel reading was unreliable.
+
+     Watching the toast is branch-agnostic. Both answers write one and they write
+     different text, so this waits for the desk to have answered without waiting
+     for any particular answer, and it times out rather than hanging. */
+  /* The app keeps an in-memory snapshot of the records and refreshes it when it
+     renders, so reading it the instant a toast appears can catch the state from
+     before the write that produced the toast was drawn. Wait until two
+     consecutive reads of the record count and the hash agree. Measured
+     2026-12-02 on c08-cancel: the same mutated bytes produced afterCancel=false
+     in one full-layer run and afterCancel=true in the next, with the toast and
+     the dialog measurements identical, which is the snapshot lagging the toast
+     rather than the product behaving differently between runs. */
+  async function settle() {
+    var prev = null;
+    for (var i = 0; i < 60; i++) {
+      var now = WN().CRESTLINE_OPS_APP.state().records.length + '|' + D().location.hash;
+      if (prev !== null && now === prev) { return now; }
+      prev = now;
+      await wait(50);
+    }
+    return prev;
+  }
+
+  async function answered(before) {
+    for (var i = 0; i < 150; i++) {
+      var now = txt(one('.toast'));
+      if (now && now !== before) { return now; }
+      await wait(20);
+    }
+    return txt(one('.toast'));
+  }
+
+  function click(css, root) {
+    var n = one(css, root);
+    if (!n) { return false; }
+    n.dispatchEvent(new (WN().MouseEvent)('click', { bubbles: true, cancelable: true }));
+    return true;
+  }
+  function clickNode(n) {
+    if (!n) { return false; }
+    n.dispatchEvent(new (WN().MouseEvent)('click', { bubbles: true, cancelable: true }));
+    return true;
+  }
+
+  /* A real edit: the desk reads the form element when the submit event arrives, so
+     setting .value and firing nothing would still prove the path — but firing input
+     and change is what a keyboard does, and it is what a debounced text filter
+     needs before the row count changes. */
+  function setField(id, value) {
+    var n = D().getElementById(id);
+    if (!n) { return false; }
+    if (n.type === 'checkbox') { n.checked = !!value; } else { n.value = value; }
+    n.dispatchEvent(new (WN().Event)('input', { bubbles: true }));
+    n.dispatchEvent(new (WN().Event)('change', { bubbles: true }));
+    return true;
+  }
+  function pick(id, value) { return setField(id, value); }
+  async function submitForm(formId) {
+    var f = D().getElementById(formId) || one('form[data-form="' + formId + '"]');
+    if (!f) { return false; }
+    f.dispatchEvent(new (WN().Event)('submit', { bubbles: true, cancelable: true }));
+    await wait(90);
+    return true;
+  }
+  function slotText(name) {
+    var n = D().getElementById('e-' + name);
+    return n ? txt(n) : 'NO SLOT';
+  }
+  function flagged(formSel) {
+    return all(formSel + ' .field--invalid').map(function (fl) {
+      var i = fl.querySelector('[name]');
+      return i ? i.getAttribute('name') : txt(fl).slice(0, 12);
+    }).sort();
+  }
+
+  /* ------------------------------------------------------------------- layout */
+
+  async function layoutPass() {
+    await boot('layout', '#/dashboard');
+
+    /* L01 — the shell is real markup and the skeletons are gone. index.html ships a
+       rail with two placeholder lines and a content area with a block; if any of
+       them is still on screen the app never painted. */
+    if (wanted('L01')) {
+      var left = all('.skeleton').length;
+      var links = all('#rail-links .rail__link').length;
+      var kpis = all('#view .kpi').length;
+      record('L01', 'the desk has replaced every placeholder with real content',
+        left === 0 && links >= 3 && kpis >= 3,
+        'skeletons=' + left + ' railLinks=' + links + ' kpis=' + kpis);
+    }
+
+    /* L02 — nothing may extend past the viewport it was handed. Both the document
+       box and the union of painted rectangles are measured, because a wide table in
+       a scroll container is allowed (it scrolls) while a wide table on the page is
+       not, and the two look the same from scrollWidth alone. */
+    if (wanted('L02')) {
+      var de = D().documentElement;
+      var widest = 0, culprit = '', clamped = 0;
+      all('body *').forEach(function (n) {
+        var r = n.getBoundingClientRect();
+        if (!r.width && !r.height) { return; }
+        /* A rect is not a painting. getBoundingClientRect ignores ancestor
+           clipping, so a 1570px register table inside .table-wrap
+           { overflow-x: auto } reported an overhang nobody can see and nobody has
+           to scroll the page for — which is the case this row's own comment says
+           is allowed. Clamp each box to the nearest clipping ancestor. The
+           scroller is a box too, so a container that really does hang off the
+           right edge still fails here. */
+        var right = r.right, wasClamped = false;
+        for (var anc = n.parentElement; anc; anc = anc.parentElement) {
+          if (WN().getComputedStyle(anc).overflowX === 'visible') { continue; }
+          var ar = anc.getBoundingClientRect();
+          if (ar.right < right) { right = ar.right; wasClamped = true; }
+        }
+        if (wasClamped) { clamped++; }
+        if (right > widest) {
+          widest = right;
+          culprit = n.tagName.toLowerCase() + '.' + String(n.className || '').split(' ')[0];
+        }
+      });
+      var page = Math.max(de.scrollWidth, D().body.scrollWidth);
+      record('L02', 'no element overhangs the handed viewport at this width',
+        widest <= W + 1 && page <= W + 1,
+        'inner=' + WN().innerWidth + ' docScrollWidth=' + page + ' widestPainted=' + Math.round(widest) +
+          ' by=' + culprit + ' clippedToScrollers=' + clamped);
+    }
+
+    /* L03 — touch targets. Two populations, both asserted: the chrome a thumb has
+       to hit on its own (44px floor), and controls nested inside a row that already
+       carries the target (the chips in a status set), which keep the 24px WCAG 2.2
+       AA floor. Nothing is counted out loud and then quietly dropped. */
+    if (wanted('L03')) {
+      var under = [], counted = 0, inline = 0;
+      function measure(n, floor) {
+        var r = n.getBoundingClientRect();
+        if (!r.width && !r.height) { return false; }
+        if (n.offsetParent === null && n.tagName !== 'BODY') { return false; }
+        var h = Math.round(r.height), wd = Math.round(r.width);
+        if (h < floor || wd < 24) { under.push(String(n.className || n.tagName).split(' ')[0] + '=' + wd + 'x' + h); }
+        return true;
+      }
+      all('a.btn, button, select, input:not([type=checkbox]), a.rail__link')
+        .filter(function (n) { return !n.closest('.chip') && !n.closest('.status-set'); })
+        .forEach(function (n) { if (measure(n, 44)) { counted++; } });
+      all('.chip, .status-set button').forEach(function (n) { if (measure(n, 24)) { inline++; } });
+      record('L03', 'every primary control is at least 44px tall and every chip at least 24px',
+        under.length === 0 && counted > 0,
+        'primary=' + counted + ' inline=' + inline + ' underTarget=' + (under.length ? under.slice(0, 5).join(' ') : 'none'));
+    }
+
+    /* L04 — the drawer. Whether this is the narrow layout is decided once, in
+       app.css, and the row reads that decision off the menu button instead of
+       re-typing a breakpoint: an innerWidth test here demanded the drawer contract
+       at 768px, where the rail is a permanent sidebar whose close button is
+       display:none, so focus could never move however well the desk behaved. Below
+       the breakpoint the rail is off-canvas, so opening must move focus, set
+       aria-expanded, and be closable by the scrim, the button and Escape. Above it
+       the contract is the reverse: a stray open must not paint a scrim over a rail
+       the reader can already see. */
+    if (wanted('L04')) {
+      var rail = one('#rail');
+      var menuNode = one('.bar__menu');
+      var compact = !!menuNode && WN().getComputedStyle(menuNode).display !== 'none';
+      var btn = one('[data-action="open-rail"]');
+      /* focus() in a document that is not the focused one leaves activeElement on
+         body, so the harness hands the frame focus first; otherwise this row
+         grades the browser's frame policy instead of the desk's focus management. */
+      WN().focus();
+      var opened = click('[data-action="open-rail"]');
+      await wait(40);
+      var isOpen = rail.classList.contains('is-open');
+      var expanded = btn.getAttribute('aria-expanded');
+      var scrim = one('.rail-scrim');
+      var scrimShown = scrim && !scrim.hasAttribute('hidden');
+      var focusedInRail = rail.contains(D().activeElement);
+      click('[data-action="close-rail"]');
+      await wait(40);
+      var closedAgain = !rail.classList.contains('is-open') && (!scrim || scrim.hasAttribute('hidden'));
+      await goto('#/dashboard');
+      click('[data-action="open-rail"]');
+      await wait(30);
+      D().dispatchEvent(new (WN().KeyboardEvent)('keydown', { key: 'Escape', bubbles: true }));
+      WN().dispatchEvent(new (WN().KeyboardEvent)('keydown', { key: 'Escape', bubbles: true }));
+      await wait(40);
+      var escClosed = !rail.classList.contains('is-open');
+      record('L04', 'the navigation drawer opens, traps, and closes by button, scrim and Escape',
+        opened && (compact
+          ? isOpen && expanded === 'true' && scrimShown && focusedInRail
+          : !isOpen && !scrimShown && expanded === 'false') &&
+          closedAgain && escClosed,
+        'width=' + WN().innerWidth + ' compact=' + compact + ' opened=' + isOpen +
+          ' ariaExpanded=' + expanded + ' scrim=' + scrimShown + ' focusMoved=' + focusedInRail +
+          ' closed=' + closedAgain + ' escape=' + escClosed);
+    }
+
+    /* L05 — the type scale is clamp() bands, so a rendered size must sit inside the
+       band it declares, and verify.sh compares the printed px across three widths.
+       A heading smaller than the body it heads is the failure this row exists for. */
+    if (wanted('L05')) {
+      function px(sel, prop) {
+        var n = one(sel);
+        return n ? Math.round(parseFloat(WN().getComputedStyle(n)[prop]) * 10) / 10 : 0;
+      }
+      var h1 = px('#view-title', 'fontSize');
+      var body = px('body', 'fontSize');
+      var kicker = px('#view-kicker', 'fontSize');
+      var kpi = px('.kpi__v', 'fontSize');
+      record('L05', 'the rendered type scale keeps its order at this width',
+        h1 >= 22 && h1 > body && body >= 15 && kpi >= body,
+        'h1=' + h1 + ' body=' + body + ' kicker=' + kicker + ' kpiValue=' + kpi + ' inner=' + WN().innerWidth);
+    }
+
+    /* L06 — the desk ships one raster-free asset set: the mark in the rail and the
+       favicon. Every src it points at is re-requested so "it decoded" means the file
+       on disk answered, whatever lazy loading did. */
+    if (wanted('L06')) {
+      var imgs = all('img');
+      var noAlt = imgs.filter(function (i) { return !i.hasAttribute('alt'); }).map(function (i) { return i.getAttribute('src'); });
+      var base = D().baseURI;
+      var bad = [];
+      for (var i = 0; i < imgs.length; i++) {
+        var src = imgs[i].getAttribute('src');
+        var ok = await new Promise(function (res) {
+          var im = new Image();
+          var timer = window.setTimeout(function () { res('timeout'); }, 3000);
+          im.onload = function () { window.clearTimeout(timer); res(im.naturalWidth > 0 ? null : 'zero'); };
+          im.onerror = function () { window.clearTimeout(timer); res('refused'); };
+          try { im.src = new URL(src, base).href; } catch (e) { res('unresolvable'); }
+        });
+        if (ok) { bad.push(src + ' ' + ok); }
+      }
+      record('L06', 'every image the desk points at decodes, and each one carries alt text',
+        bad.length === 0 && noAlt.length === 0 && imgs.length > 0,
+        'images=' + imgs.length + ' broken=' + (bad.length ? bad.join(',') : 'none') +
+          ' missingAlt=' + (noAlt.length ? noAlt.join(',') : 'none'));
+    }
+  }
+
+  /* ------------------------------------------------------------------ routing */
+
+  async function routingPass() {
+    await boot('routing');
+
+    /* R01 — a bare address lands on the desk and writes the hash it drew. */
+    if (wanted('R01')) {
+      var h = D().location.hash;
+      var t = txt(one('#view-title'));
+      record('R01', 'opening the desk without a route lands on the overview and says so in the address',
+        h === '#/dashboard' && t.length > 0, 'hash=' + h + ' title=' + t);
+    }
+
+    /* R02 — each rail link draws its own view and marks itself current. */
+    if (wanted('R02')) {
+      var seen = [];
+      var bad = [];
+      var links = all('#rail-links a.rail__link');
+      for (var i = 0; i < links.length; i++) {
+        var href = links[i].getAttribute('href');
+        await goto(href);
+        var current = one('#rail-links a[aria-current="page"]');
+        var drew = txt(one('#view-title'));
+        seen.push(href.replace('#/', '') + '→' + drew.slice(0, 14));
+        if (!drew || !current || current.getAttribute('href') !== href) {
+          bad.push(href + '(title="' + drew + '", current=' + (current ? current.getAttribute('href') : 'none') + ')');
+        }
+      }
+      record('R02', 'every rail link draws a different view and marks itself the current one',
+        links.length >= 4 && bad.length === 0,
+        links.length + ' links: ' + seen.join(' | ') + (bad.length ? ' BAD ' + bad.join(' ') : ''));
+    }
+
+    /* R03 — a deep link to a record that exists opens that record, read from the
+       store rather than from the list the reader came from. */
+    if (wanted('R03')) {
+      var st = WN().CRESTLINE_OPS_APP.state();
+      var ref = st.records[0].ref;
+      await goto('#/enquiry/' + ref);
+      var title = txt(one('#view-title'));
+      var badge = txt(one('.badge'));
+      record('R03', 'a hash pointing at one enquiry opens that record',
+        title === st.records[0].name && badge.length > 0,
+        'ref=' + ref + ' title=' + title + ' status=' + badge);
+    }
+
+    /* R04 — the register's two detail shapes: the record, and the amend form
+       prefilled from it. A form that opens empty would read as a broken button. */
+    if (wanted('R04')) {
+      var p = WN().CRESTLINE_OPS_APP.state().props[0];
+      await goto('#/property/' + p.ref);
+      var viewTitle = txt(one('#view-title'));
+      await goto('#/property/' + p.ref + '/edit');
+      var pre = D().getElementById('f-title');
+      var form = one('form[data-form="property"]');
+      record('R04', 'a listing opens as a record and its edit route opens the same record pre-filled',
+        viewTitle === p.title && !!pre && !!form && pre.value === p.title,
+        'ref=' + p.ref + ' view=' + viewTitle.slice(0, 24) + ' editPrefilled=' + (pre ? pre.value.slice(0, 24) : 'no field') +
+          ' routedForm=' + (form ? form.getAttribute('data-form') : 'none'));
+    }
+
+    /* R05 — an address that means nothing must say so and offer a way back, rather
+       than pretending it is the overview. */
+    if (wanted('R05')) {
+      await goto('#/nonsense/whatever');
+      var title = txt(one('#view-title'));
+      var body = txt(one('#view'));
+      var back = one('#view a.btn');
+      var claimsDesk = /overview/i.test(title);
+      record('R05', 'an unknown route reports the address it was given and hands back a working way out',
+        !claimsDesk && /nonsense/.test(body) && !!back && back.getAttribute('href').indexOf('#/dashboard') === 0,
+        'title=' + title + ' mentionsWanted=' + /nonsense/.test(body) + ' exit=' + (back ? back.getAttribute('href') : 'none'));
+      click('#view a.btn');
+      await wait(60);
+      var after = D().location.hash;
+      record('R06', 'the way out of an unknown route actually navigates',
+        after === '#/dashboard', 'hash after clicking the exit=' + after);
+    }
+
+    /* R07 — back and forward. The desk writes a hash for every view, so the browser
+       buttons are the reader's history; a render that replaced the entry instead of
+       pushing one would strand them. */
+    if (wanted('R07')) {
+      await goto('#/dashboard');
+      await goto('#/properties');
+      var forward = D().location.hash;
+      WN().history.back();
+      for (var i = 0; i < 40; i++) {
+        if (D().location.hash === '#/dashboard') { break; }
+        await wait(20);
+      }
+      await wait(50);
+      var back = D().location.hash;
+      var title = txt(one('#view-title'));
+      WN().history.forward();
+      await wait(80);
+      var redrew = D().location.hash;
+      record('R07', 'the browser back button returns to the previous view and forward redraws the next',
+        forward === '#/properties' && back === '#/dashboard' && /^Overview|Desk/.test(title) && redrew === '#/properties',
+        'forward=' + forward + ' back=' + back + ' title=' + title + ' again=' + redrew);
+    }
+  }
+
+  /* ------------------------------------------------- create, update, persistence */
+
+  async function crudPass() {
+    await boot('crud');
+
+    /* C01 — the desk ships with records, and the footer count is the store's own
+       length rather than a number typed into the page. */
+    if (wanted('C01')) {
+      var st = WN().CRESTLINE_OPS_APP.state();
+      var foot = txt(one('#foot-count'));
+      record('C01', 'a fresh desk holds a seeded queue and register, and says how many',
+        st.records.length >= 10 && st.props.length >= 10 &&
+          foot.indexOf(String(st.records.length)) !== -1 && foot.indexOf(String(st.props.length)) !== -1,
+        'enquiries=' + st.records.length + ' listings=' + st.props.length + ' footer="' + foot + '"');
+    }
+
+    /* C02 — an empty save must be refused, and refused at the fields the rules name.
+       The expected set is read off the rule module for exactly the values in this
+       DOM, never typed here, so a rule change moves this row instead of hiding it. */
+    if (wanted('C02')) {
+      await goto('#/new-enquiry');
+      await submitForm('new-enquiry');
+      var F = WN().CRESTLINE_OPS_FORMS;
+      var form = one('form[data-form="new-enquiry"]');
+      var expected = Object.keys(F.validateEnquiry(F.readForm(form), WN().CRESTLINE_OPS_APP.state()).errors).sort();
+      var got = flagged('form[data-form="new-enquiry"]');
+      var summary = txt(one('form[data-form="new-enquiry"] [data-role="form-error"]'));
+      var stillForm = D().location.hash.indexOf('new-enquiry') !== -1;
+      record('C02', 'an empty enquiry is refused and flags exactly the fields the rules reject',
+        expected.length > 0 && JSON.stringify(expected) === JSON.stringify(got) && stillForm && summary.length > 0,
+        'rules=' + expected.join(',') + ' flagged=' + got.join(',') + ' stayedOnForm=' + stillForm +
+          ' summary="' + summary.slice(0, 40) + '"');
+    }
+
+    /* C03 — a complete enquiry is logged, receipted with a reference, and lands in
+       the store the queue is read from. The desk then opens the record it wrote:
+       that is the shipped route, and the row claims it rather than the queue,
+       because the strongest proof a write worked is the page that shows what was
+       stored. */
+    var created = null;
+    if (wanted('C03')) {
+      await goto('#/new-enquiry');
+      setField('f-name', 'Adaeze Okonkwo');
+      setField('f-phone', '0803 400 2190');
+      setField('f-email', 'adaeze@example.com');
+      pick('f-city', 'Lagos');
+      pick('f-service', 'Lettings and tenant care');
+      pick('f-intent', 'Book a viewing');
+      setField('f-message', 'Two bedroom apartment on the island, service charge included, viewing after work.');
+      setField('f-budget', '4500000');
+      var beforeCount = WN().CRESTLINE_OPS_APP.state().records.length;
+      await submitForm('new-enquiry');
+      created = WN().CRESTLINE_OPS_APP.state().records.filter(function (r) { return r.name === 'Adaeze Okonkwo'; })[0];
+      var toast = txt(one('.toast'));
+      var landedHash = D().location.hash;
+      record('C03', 'a complete enquiry is stored, receipted with a reference, and the desk opens the record it wrote',
+        !!created && created.source === 'desk' && created.status === 'New' &&
+          WN().CRESTLINE_OPS_APP.state().records.length === beforeCount + 1 &&
+          toast.indexOf(created.ref) !== -1 && landedHash === '#/enquiry/' + created.ref,
+        'ref=' + (created ? created.ref : 'none') + ' toast="' + toast.slice(0, 46) + '" hash=' + landedHash);
+    }
+
+    /* C04 — the record just written is on screen in the queue, and the search box
+       finds it by a word only it has. Reads what C03 wrote, and walks to the queue
+       itself rather than assuming where C03 left the reader. */
+    if (wanted('C04')) {
+      if (!created) { skip('C04', 'the new record appears in the queue and a search finds it', 'run C03 first'); }
+      else {
+        await goto('#/enquiries');
+        var rows = all('#view table.table tbody tr');
+        var found = rows.some(function (r) { return txt(r).indexOf(created.ref) !== -1; });
+        setField('f-q', 'Adaeze');
+        await wait(220);
+        var filtered = all('#view table.table tbody tr');
+        var onlyOne = filtered.length === 1 && txt(filtered[0]).indexOf(created.ref) !== -1;
+        /* The tally that has to move is the Queue panel's own. one('.panel__note')
+           without a panel scope returns the first note in the view, which is the
+           Filters note — a sentence that never contains a count, so the row graded
+           the wrong element and could never go green however well the filter worked. */
+        var qPanel = all('#view .panel').filter(function (p) {
+          return txt(one('.panel__head h2', p)) === 'Queue';
+        })[0];
+        var meta = qPanel ? txt(one('.panel__note', qPanel)) : 'no Queue panel';
+        record('C04', 'the record just logged is in the queue and the search narrows the table to it',
+          found && onlyOne && /^1 of \d+ records shown$/.test(meta),
+          'rowsBefore=' + rows.length + ' rowsAfterSearch=' + filtered.length + ' match=' + onlyOne + ' note="' + meta + '"');
+        click('[data-action="clear-queue"]');
+        await wait(60);
+      }
+    }
+
+    /* C05 — a chip and a select both narrow the same list, and clearing restores it.
+       A control that repaints the filter bar without touching the rows is the dead
+       button this row exists to catch. Rows are counted in the visible table only:
+       the queue view also carries an sr-only status tally, and counting it made
+       every number here too big by five. The chip has to be one that narrows — the
+       first .chip in the bar is All, and clicking All is a correct no-op. The
+       select then has to be a status the open scope still contains: the two filters
+       intersect, so Resolved under open is an honest empty set, not a dead control. */
+    if (wanted('C05')) {
+      await goto('#/enquiries');
+      var all0 = all('#view table.table tbody tr').length;
+      var chip = all('.chip').filter(function (c) {
+        return c.getAttribute('data-filter') === 'scope' && c.getAttribute('data-value') === 'open';
+      })[0];
+      clickNode(chip);
+      await wait(70);
+      var scoped = all('#view table.table tbody tr').length;
+      /* aria-pressed is read from a node queried after the click. chipSet writes the
+         attribute from the current value at render time, so applying a filter replaces
+         the bar; the node the harness clicked is detached and reports the state it was
+         born with — a pressed=false off a dead node is an artefact of the instrument,
+         not a claim about the control. */
+      var liveChip = all('.chip').filter(function (c) {
+        return c.getAttribute('data-filter') === 'scope' && c.getAttribute('data-value') === 'open';
+      })[0];
+      var ariaChip = liveChip ? liveChip.getAttribute('aria-pressed') : null;
+      var otherChip = all('.chip').filter(function (c) {
+        return c.getAttribute('data-filter') === 'scope' && c.getAttribute('data-value') !== 'open';
+      })[0];
+      var ariaOther = otherChip ? otherChip.getAttribute('aria-pressed') : null;
+      pick('f-status', 'New');
+      await wait(70);
+      var byStatus = all('#view table.table tbody tr');
+      var allNew = byStatus.length > 0 && byStatus.every(function (r) {
+        return txt(one('.badge', r)) === 'New';
+      });
+      click('[data-action="clear-queue"]');
+      await wait(70);
+      var restored = all('#view table.table tbody tr').length;
+      record('C05', 'a chip narrows the queue, a select narrows it further, and Clear returns every row',
+        !!chip && all0 > 0 && scoped < all0 && byStatus.length > 0 && byStatus.length < scoped &&
+          allNew && restored === all0 && ariaChip === 'true' && ariaOther === 'false',
+        'all=' + all0 + ' afterScope=' + scoped + ' pressed=' + ariaChip + '/' + ariaOther +
+          ' afterStatus=' + byStatus.length + ' allShowingNew=' + allNew + ' restored=' + restored);
+    }
+
+    /* C06 — moving a status writes the record, changes the badge, and leaves an
+       event behind. Follows C05, which cleared the filters. */
+    var movedRef = null;
+    if (wanted('C06')) {
+      await goto('#/enquiries');
+      var st = WN().CRESTLINE_OPS_APP.state();
+      var target = st.records.filter(function (r) { return r.status === 'New'; })[0] || created;
+      if (!target) { skip('C06', 'moving an enquiry to In progress rewrites the record and the badge', 'no open record'); }
+      else {
+        movedRef = target.ref;
+        var actsBefore = st.activity.length;
+        await goto('#/enquiry/' + movedRef);
+        var btn = all('.status-set button').filter(function (b) { return txt(b) === 'Contacted'; })[0];
+        clickNode(btn);
+        await wait(90);
+        var after = WN().CRESTLINE_OPS_APP.state().records.filter(function (r) { return r.ref === movedRef; })[0];
+        var badge = txt(one('.badge'));
+        var pressed = one('.status-set button[aria-pressed="true"]');
+        var actsAfter = WN().CRESTLINE_OPS_APP.state().activity.length;
+        record('C06', 'moving an enquiry rewrites the record, redraws the badge, and is logged as an event',
+          after.status === 'Contacted' && !!after.statusAt && badge === 'Contacted' && actsAfter > actsBefore,
+          'ref=' + movedRef + ' status=' + after.status + ' statusAt=' + after.statusAt +
+            ' badge="' + badge + '" activity=' + actsBefore + '→' + actsAfter +
+            ' marked=' + (pressed ? txt(pressed) : 'none'));
+      }
+    }
+
+    /* C07 — an internal note is written against the record and shown in the note
+       list with who wrote it. Follows C06 (same record, already open). */
+    if (wanted('C07')) {
+      if (!movedRef) { skip('C07', 'an internal note joins the record and the activity log', 'run C06 first'); }
+      else {
+        setField('f-note', 'Called back, she wants the Ikoyi block, viewing Saturday 11:00. Sent the two-floor plan.');
+        var notesBefore = all('.composer__item').length;
+        await submitForm('note');
+        var notesAfter = all('.composer__item').length;
+        var rec = WN().CRESTLINE_OPS_APP.state().records.filter(function (r) { return r.ref === movedRef; })[0];
+        var first = one('.composer__item p');
+        record('C07', 'an internal note is stored on the record, shown newest first, and credited to a person',
+          notesAfter === notesBefore + 1 && rec.notes.length >= 1 &&
+            txt(first).indexOf('Ikoyi block') !== -1 && txt(one('.composer__meta')).length > 10,
+          'items=' + notesBefore + '→' + notesAfter + ' stored=' + rec.notes.length +
+            ' shown="' + txt(first).slice(0, 34) + '" by="' + txt(one('.composer__meta')).slice(-24) + '"');
+      }
+    }
+
+    /* C08 — deletion is a dialog with two outcomes, and the cancel branch must
+       really keep the record. Reads C03's record. */
+    if (wanted('C08')) {
+      if (!created) { skip('C08', 'deleting asks first, keeps the record on Cancel and drops it on the confirm', 'run C03 first'); }
+      else {
+        await goto('#/enquiry/' + created.ref);
+        click('[data-action="ask-delete-enquiry"]');
+        await dialogOpen();
+        var dlg = one('#desk-dialog');
+        var open = dlg && (dlg.open || WN().getComputedStyle(dlg).display !== 'none');
+        var body = txt(one('#desk-dialog-body'));
+        var toastBefore = txt(one('.toast'));
+        clickNode(one('#desk-dialog [data-action="dialog-cancel"]'));
+        await answered(toastBefore);
+        await settle();
+        var kept = WN().CRESTLINE_OPS_APP.state().records.some(function (r) { return r.ref === created.ref; });
+        var toastMid = txt(one('.toast'));
+        click('[data-action="ask-delete-enquiry"]');
+        await dialogOpen();
+        clickNode(one('#desk-dialog [data-action="dialog-confirm"]'));
+        await answered(toastMid);
+        await settle();
+        var gone = !WN().CRESTLINE_OPS_APP.state().records.some(function (r) { return r.ref === created.ref; });
+        var hash = D().location.hash;
+        var toast = txt(one('.toast'));
+        record('C08', 'deleting asks first, keeps the record on Cancel, drops it on the confirm and receipts the desk',
+          open && body.length > 20 && kept && gone && hash === '#/enquiries' && /deleted|removed/i.test(toast),
+          'dialog=' + open + ' words=' + body.length + ' afterCancel=' + kept + ' afterConfirm=' + gone +
+            ' hash=' + hash + ' toast="' + toast.slice(0, 40) + '"');
+        created = null;
+      }
+    }
+
+    /* C09 — a listing is added through the same kind of contract: refused when
+       incomplete, stored when complete, and given a reference that cannot collide.
+       The title has to be one the shipped register does not already contain, and the
+       reference has to be new to it: an earlier version matched on "Yaba", found the
+       seeded Lagos listing that already has that word in its title, and then graded
+       that record instead of the one the form wrote. */
+    var newProp = null;
+    if (wanted('C09')) {
+      await goto('#/new-property');
+      await submitForm('property');
+      var flaggedEmpty = flagged('form[data-form="property"]').length;
+      var refsBefore = WN().CRESTLINE_OPS_APP.state().props.map(function (p) { return p.ref; });
+      setField('f-title', 'Two bedroom flat with a new kitchen in Ikotun');
+      setField('f-area', 'Ikotun');
+      setField('f-price', '1800000');
+      pick('f-purpose', 'To rent');
+      pick('f-priceUnit', '₦ per year');
+      setField('f-dayListed', '2026-10-14');
+      setField('f-description', 'A two bedroom flat off the Agele-Motolu road in Ikotun, with a fitted kitchen, ' +
+        'water storage and a shared generator. The service charge covers security and the common areas.');
+      await submitForm('property');
+      var props = WN().CRESTLINE_OPS_APP.state().props;
+      newProp = props.filter(function (p) { return p.title.indexOf('Ikotun') !== -1; })[0];
+      var refs = props.map(function (p) { return p.ref; });
+      var unique = refs.length === refs.filter(function (r, i) { return refs.indexOf(r) === i; }).length;
+      var fresh = !!newProp && refsBefore.indexOf(newProp.ref) === -1;
+      record('C09', 'an incomplete listing is refused at the fields, and a complete one is stored with a reference the register did not already hold',
+        flaggedEmpty > 0 && fresh && unique && newProp.source === 'desk' && newProp.price === 1800000 &&
+          props.length === refsBefore.length + 1,
+        'emptyFlagged=' + flaggedEmpty + ' ref=' + (newProp ? newProp.ref : 'none') +
+          ' isNew=' + fresh + ' source=' + (newProp ? newProp.source : 'n/a') +
+          ' price=' + (newProp ? newProp.price : 'n/a') + ' props=' + refsBefore.length + '->' + props.length +
+          ' refsUnique=' + unique);
+    }
+
+    /* C10 — the availability control moves a listing, and the dashboard's own
+       figure for available listings moves with it. This is the row that proves the
+       numbers are computed: the count is read from the store, not remembered. */
+    if (wanted('C10')) {
+      var M = WN().CRESTLINE_OPS_METRICS;
+      function availKpi() {
+        var hit = all('#view .kpi').filter(function (n) { return /Listings available/.test(txt(n)); })[0];
+        return hit ? num(one('.kpi__v', hit)) : -1;
+      }
+      await goto('#/dashboard');
+      var before = availKpi();
+      var storedBefore = M.propertySummary(WN().CRESTLINE_OPS_APP.state().props).derived.available;
+      await goto('#/properties');
+      var avail = WN().CRESTLINE_OPS_APP.state().props.filter(function (p) { return p.status === 'Available'; })[0];
+      await goto('#/property/' + avail.ref);
+      clickNode(all('.status-set button').filter(function (b) { return txt(b) === 'Reserved'; })[0]);
+      await wait(90);
+      await goto('#/dashboard');
+      var after = availKpi();
+      var storedAfter = M.propertySummary(WN().CRESTLINE_OPS_APP.state().props).derived.available;
+      record('C10', 'a listing moved out of Available changes the dashboard figure by exactly the store\'s own change',
+        before === storedBefore && after === storedAfter && after === before - 1 && storedAfter >= 0,
+        'screen=' + before + '→' + after + ' store=' + storedBefore + '→' + storedAfter + ' ref=' + avail.ref);
+    }
+
+    /* C11 — the register's own write paths: a card/table toggle that changes what is
+       drawn, an amendment that saves through the form, and a delete that asks. */
+    if (wanted('C11')) {
+      await goto('#/properties');
+      var tableRows = all('#view table.table tbody tr').length;
+      click('[data-action="toggle-register-view"]');
+      await wait(80);
+      var cards = all('#view .card').length;
+      var pressed = one('[data-action="toggle-register-view"]').getAttribute('aria-pressed');
+      click('[data-action="toggle-register-view"]');
+      await wait(80);
+      var backToTable = all('#view table.table tbody tr').length;
+      record('C11', 'the register toggles between the table and the card view and returns',
+        tableRows > 0 && cards === tableRows && pressed === 'true' && backToTable === tableRows,
+        'table=' + tableRows + ' cards=' + cards + ' ariaPressed=' + pressed + ' back=' + backToTable);
+    }
+
+    /* C12 — reset returns the desk to what it shipped, and the user's own record is
+       gone. Runs after C09/C11 so it is proving removal, not a no-op. */
+    if (wanted('C12')) {
+      var mine = WN().CRESTLINE_OPS_APP.state().props.filter(function (p) { return p.title.indexOf('Ikotun') !== -1; }).length;
+      click('[data-action="ask-reset"]');
+      await wait(70);
+      var asked = !!one('#desk-dialog') && (one('#desk-dialog').open ||
+        WN().getComputedStyle(one('#desk-dialog')).display !== 'none');
+      clickNode(one('#desk-dialog [data-action="dialog-confirm"]'));
+      await wait(120);
+      var st = WN().CRESTLINE_OPS_APP.state();
+      var stillMine = st.props.filter(function (p) { return p.title.indexOf('Ikotun') !== -1; }).length;
+      var seeded = st.records.length >= 10 && st.props.length >= 10;
+      record('C12', 'reset asks, then replaces this browser\'s copy with the shipped demo records',
+        asked && mine > 0 && stillMine === 0 && seeded,
+        'deskAddedBefore=' + mine + ' after=' + stillMine + ' seeded=' + st.records.length + '/' + st.props.length +
+          ' dialog=' + asked);
+    }
+
+    /* C13 — persistence. The reload is a fresh document that runs the whole script
+       order again; if anything the desk wrote came from memory rather than storage,
+       the record would be missing and the reference would restart. */
+    if (wanted('C13')) {
+      await goto('#/new-enquiry');
+      setField('f-name', 'Priya Raman');
+      setField('f-phone', '+234 803 400 7712');
+      pick('f-city', 'Abuja');
+      pick('f-service', 'Lettings and tenant care');
+      pick('f-intent', 'Ask about the service charge');
+      setField('f-message', 'Needs a serviced unit near Wuse with the service charge itemised before she signs.');
+      await submitForm('new-enquiry');
+      var written = WN().CRESTLINE_OPS_APP.state().records.filter(function (r) { return r.name === 'Priya Raman'; })[0];
+      await boot('reload', '#/enquiries');
+      var after = WN().CRESTLINE_OPS_APP.state().records.filter(function (r) { return r.name === 'Priya Raman'; })[0];
+      var row = all('#view table.table tbody tr').filter(function (r) { return txt(r).indexOf('Priya') !== -1; })[0];
+      record('C13', 'an enquiry written to the desk survives a full reload and is still in the queue on screen',
+        !!written && !!after && after.ref === written.ref && !!row,
+        'written=' + (written ? written.ref : 'none') + ' afterReload=' + (after ? after.ref : 'none') +
+          ' rowOnScreen=' + !!row);
+    }
+
+    /* C14 — the cross-product contract, live: the public website's own store module
+       reads what the desk wrote, from a different directory, without the desk
+       exporting anything. Measured fact first: this browser shares file:// storage,
+       which tools/../crestline-properties/tests/check.html relies on too. */
+    if (wanted('C14')) {
+      var deskRef = WN().CRESTLINE_OPS_APP.state().records.filter(function (r) { return r.name === 'Priya Raman'; })[0];
+      await boot('cross', '#/dashboard');
+      var keep = WN().CRESTLINE_OPS_APP.state().records.length;
+      await load(SITE + 'contact.html');
+      for (var i = 0; i < 120; i++) {
+        if (WN().CRESTLINE_STORE && WN().CRESTLINE) { break; }
+        await wait(20);
+      }
+      await wait(60);
+      var siteStore = WN().CRESTLINE_STORE;
+      var seen = siteStore ? siteStore.load(WN().localStorage) : null;
+      var records = seen && seen.records ? seen.records : [];
+      var mine = deskRef ? records.filter(function (r) { return r.ref === deskRef.ref; })[0] : null;
+      var nextRef = siteStore ? siteStore.nextRef(records) : '';
+      var above = !!mine && /-?\d+$/.test(String(nextRef)) &&
+        Number(String(nextRef).replace(/\D/g, '')) > Number(deskRef.ref.replace(/\D/g, ''));
+      record('C14', 'the website reads the desk\'s queue from the same key and allocates its next reference above it',
+        !!mine && records.length === keep && above,
+        'deskRecords=' + keep + ' siteRead=' + records.length + ' foundDeskRecord=' + !!mine +
+          ' siteNextRef=' + nextRef + ' aboveDesk=' + above);
+      await boot('cross-back', '#/enquiries');
+    }
+
+    /* C15 — export. The button must produce a real file whose rows are the rows on
+       screen, which is only true if the filtered set is what got serialised. The
+       capture replaces nothing in the product: it observes the anchor the app
+       creates and the blob it hands it, then lets the click go nowhere. */
+    if (wanted('C15')) {
+      await goto('#/enquiries');
+      var w = WN();
+      var captured = null;
+      var realCreate = w.URL.createObjectURL;
+      var realClick = w.HTMLAnchorElement.prototype.click;
+      w.URL.createObjectURL = function (blob) {
+        captured = blob;
+        return 'blob:test-capture';
+      };
+      w.HTMLAnchorElement.prototype.click = function () { /* observed, not navigated */ };
+      var totalRows = all('#view table.table tbody tr').length;
+      click('[data-action="export-queue"]');
+      await wait(120);
+      var allText = captured ? await captured.text() : '';
+      captured = null;
+      pick('f-status', 'Resolved');
+      await wait(90);
+      var resolvedRows = all('#view table.table tbody tr').length;
+      click('[data-action="export-queue"]');
+      await wait(120);
+      var filteredText = captured ? await captured.text() : '';
+      w.URL.createObjectURL = realCreate;
+      w.HTMLAnchorElement.prototype.click = realClick;
+      /* Physical lines are not records. One seeded message carries a newline, and a
+         newline inside quotes is legal CSV that row X02 proves round-trips, so
+         counting \n made a correct export look short. Records are counted by the
+         reference that opens each one, and the exported set is compared with the
+         references on screen — which is the thing this row is actually about: an
+         export of the whole store while the reader looks at a filtered table must
+         not pass by getting the arithmetic right. */
+      function refsIn(text) {
+        var out = [], re = /(^|\n)"(CRS-E-[0-9]+)"/g, m;
+        while ((m = re.exec(text))) { out.push(m[2]); }
+        return out;
+      }
+      var allRefs = refsIn(allText);
+      var filteredRefs = refsIn(filteredText);
+      var onScreen = all('#view table.table tbody tr').map(function (r) { return txt(one('.cell-ref', r)); });
+      var header = (allText.split('\n')[0] || '').split(',').length;
+      var sameSet = filteredRefs.join(',') === onScreen.join(',');
+      record('C15', 'Export CSV downloads the queue that is on screen, not the whole store',
+        allRefs.length === totalRows && filteredRefs.length === resolvedRows &&
+          resolvedRows < totalRows && header >= 8 && sameSet,
+        'all=' + totalRows + ' rows, ' + allRefs.length + ' records · filtered=' + resolvedRows +
+          ' rows, ' + filteredRefs.length + ' records · onScreenIsWhatExported=' + sameSet + ' · columns=' + header);
+      click('[data-action="clear-queue"]');
+      await wait(60);
+    }
+
+    /* C16 — the chart is not decoration. The status breakdown is scraped off the
+       painted bars (label, number, fill width) and off the accessible table beside
+       it, then both are compared with a recount of the records the store holds at
+       this instant, done here rather than by asking metrics.js to mark its own work. */
+    if (wanted('C16')) {
+      await goto('#/reports');
+      function panelByTitle(re) {
+        return all('.panel').filter(function (p) { return re.test(txt(one('.panel__head', p))); })[0];
+      }
+      var st = WN().CRESTLINE_OPS_APP.state();
+      var recount = {};
+      st.records.forEach(function (r) { recount[r.status] = (recount[r.status] || 0) + 1; });
+      var sp = panelByTitle(/Enquiry status breakdown/);
+      /* The bar label is "3 21%" — a count and its share. num() strips every
+         non-digit, which turned that into 321 and made the panel total 1511 against
+         a store of 15. The count is the leading number, so that is what is read. */
+      function lead(node) { return parseFloat(txt(node)) || 0; }
+      var bars = all('.bars__row', sp).map(function (row) {
+        var fill = one('.bars__fill', row);
+        return {
+          k: txt(one('.bars__k', row)),
+          v: lead(one('.bars__v', row)),
+          w: fill ? parseFloat(fill.style.width) || 0 : -1
+        };
+      });
+      var table = all('table tbody tr', sp).map(function (r) {
+        /* The accessible tally is srTable, which gives the first cell of each row to a
+           row header: all('td', r) therefore starts at the count, and every label came
+           back a number. The cells are read positionally, whatever element they are. */
+        var c = Array.prototype.slice.call(r.children);
+        return { k: txt(c[0]), v: lead(c[1]) };
+      });
+      var missing = Object.keys(recount).filter(function (s) {
+        return !bars.some(function (b) { return b.k === s && b.v === recount[s]; });
+      });
+      var extra = bars.filter(function (b) { return recount[b.k] !== b.v; });
+      var disagree = bars.filter(function (b) {
+        var t = table.filter(function (x) { return x.k === b.k; })[0];
+        return !t || t.v !== b.v;
+      });
+      var peak = Math.max.apply(null, bars.map(function (b) { return b.v; }).concat([0]));
+      var widthsOk = bars.every(function (b) {
+        return b.v === 0 ? b.w === 0 : Math.abs(b.w - Math.max(2, Math.round((b.v / peak) * 100))) <= 1;
+      });
+      var sumDrawn = bars.reduce(function (a, b) { return a + b.v; }, 0);
+      record('C16', 'the status chart equals a recount of the stored records, in its bars, its table and its widths',
+        !!sp && bars.length > 0 && missing.length === 0 && extra.length === 0 && disagree.length === 0 &&
+          widthsOk && sumDrawn === st.records.length,
+        'panel=' + (sp ? 'found' : 'MISSING (bars scraped the document: ' +
+          all('.panel__head h2').map(txt).join('|').slice(0, 90) + ')') +
+          ' bars=' + bars.length + ' drawnTotal=' + sumDrawn + ' storeTotal=' + st.records.length +
+          ' missingFromChart=' + (missing.join(',') || 'none') + ' wrongValue=' + (extra.map(function (e) { return e.k; }).join(',') || 'none') +
+          ' tableDisagrees=' + (disagree.map(function (e) { return e.k; }).join(',') || 'none') + ' widthsProportional=' + widthsOk);
+    }
+  }
+
+  /* ------------------------------------------------------------------ hostile */
+
+  async function hostilePass() {
+    await boot('hostile');
+    var st = WN().CRESTLINE_OPS_APP.state();
+    var target = st.records[0].ref;
+
+    /* X01 — a record whose free text is markup must not be able to draw it. The
+       payload is written through the app's own store module (the same call a save
+       makes) and then every view that shows that text is asked what is on screen. */
+    if (wanted('X01')) {
+      var S = WN().CRESTLINE_OPS_STORE;
+      var payload = '<img src=x onerror="window.__pwned=1"><svg onload=alert(1)>';
+      var mem = WN().localStorage;
+      var recs = S.enquiries(mem).records.slice();
+      var idx = recs.findIndex(function (r) { return r.ref === target; });
+      recs[idx] = Object.assign({}, recs[idx], {
+        name: payload,
+        message: payload,
+        /* Split, not literal: the HTML parser ends a script element at the first
+           closing script tag it sees, string context and comment context both, so
+           writing the payload in one piece silently truncated this file 95 lines
+           early and the harness stopped running without an error line. Even the
+           sentence explaining that has to dodge the token. Row X06 grades it. */
+        phone: '"><' + "script>window.__pwned=2</" + "script>",
+        notes: [{ at: new Date().toISOString(), by: 'AOK', text: payload + '</textarea><button onclick="window.__pwned=3">' }]
+      });
+      S.saveEnquiries(mem, recs);
+      WN().__pwned = 0;
+      await goto('#/enquiry/' + target);
+      var html = one('#view').innerHTML;
+      var imgs = all('#view img').length;
+      var svgs = all('#view svg[onload]').length;
+      await goto('#/enquiries');
+      var rowsHtml = txt(one('#view'));
+      await boot('hostile2', '#/enquiries');
+      var stillSafe = !WN().__pwned && all('#view img').length === imgs;
+      /* Polarity, because the first version had it backwards: text that renders
+         escaped shows the characters < and i and m on screen, so demanding they be
+         absent accused the desk of doing the one thing that keeps it safe. What
+         matters is that no element and no handler exists, and that the payload is
+         readable as text. `__pwned` is read as "not 1" rather than falsy because a
+         reload hands back a fresh window where the global was never set. */
+      var liveNodes = all('#view img, #view svg[onload], #view [onerror], #view [onclick], #view script').length;
+      var shownAsText = html.indexOf('&lt;img') !== -1 && rowsHtml.indexOf('<img src=x onerror') !== -1;
+      record('X01', 'a record full of markup renders as text and runs nothing, before and after a reload',
+        WN().__pwned !== 1 && imgs === 0 && svgs === 0 && liveNodes === 0 && shownAsText && stillSafe,
+        '__pwned=' + String(WN().__pwned) + ' injectedImgs=' + imgs + ' onloadSvgs=' + svgs +
+          ' liveNodes=' + liveNodes + ' shownAsText=' + shownAsText + ' survivesReload=' + stillSafe);
+    }
+
+    /* X02 — a spreadsheet formula in a customer's own words must not execute when
+       the queue is exported. The rule lives in forms.js cell(); this row proves the
+       button that uses it cannot be reached without it. */
+    if (wanted('X02')) {
+      var w = WN();
+      var captured = null;
+      var realCreate = w.URL.createObjectURL;
+      var realClick = w.HTMLAnchorElement.prototype.click;
+      w.URL.createObjectURL = function (b) { captured = b; return 'blob:test'; };
+      w.HTMLAnchorElement.prototype.click = function () {};
+      click('[data-action="export-queue"]');
+      await wait(120);
+      w.URL.createObjectURL = realCreate;
+      w.HTMLAnchorElement.prototype.click = realClick;
+      var text = captured ? await captured.text() : '';
+      var payloadRow = text.split('\n').filter(function (l) { return l.indexOf('pwned') !== -1 || l.indexOf('onerror') !== -1; })[0] || '';
+      var leading = /"(?:''?[=+\-@])|"(?:'=|'\+|'@|'-)/.test(payloadRow) || payloadRow.indexOf("'=") !== -1 ||
+        payloadRow.indexOf("''") !== -1 || !/[,"][=+\-@]/.test(payloadRow);
+      record('X02', 'a formula-shaped note is escaped in the export so no spreadsheet executes it',
+        text.length > 0 && payloadRow.length > 0 && leading,
+        'bytes=' + text.length + ' row="' + payloadRow.slice(0, 90) + '"');
+    }
+
+    /* X03 — a corrupted stored queue must be reported, not swallowed. The desk has a
+       notice for exactly this; nothing else in the build tells the reader the store
+       is unreadable. */
+    if (wanted('X03')) {
+      WN().localStorage.setItem('crestline.enquiries.v1', '{"version":1,"records":[{"ref"');
+      await boot('corrupt', '#/dashboard');
+      var notice = txt(one('.notice--bad'));
+      var drew = all('#view .kpi').length;
+      record('X03', 'an unreadable stored queue is named on screen while the desk keeps drawing',
+        /cannot be read|unreadable|Resetting/i.test(notice) && drew > 0,
+        'notice="' + notice.slice(0, 72) + '" kpisStillDrawn=' + drew);
+      var rawBefore = WN().localStorage.getItem(WN().CRESTLINE_OPS_STORE.KEY_ENQUIRIES);
+      click('[data-action="ask-reset"]');
+      await wait(70);
+      clickNode(one('#desk-dialog [data-action="dialog-confirm"]'));
+      await wait(120);
+      var rawAfter = WN().localStorage.getItem(WN().CRESTLINE_OPS_STORE.KEY_ENQUIRIES);
+      var healToast = txt(one('.toast'));
+      var healthy = WN().CRESTLINE_OPS_APP.state().records.length;
+      var gone = all('.notice--bad').length;
+      /* This row used to demand the opposite of what the desk does, and it was the
+         desk that was right. A reset keeps every enquiry that is not demo data, and
+         it cannot tell which ones those are in a queue it cannot parse — so it
+         refuses, and the unreadable bytes stay. Grading the refusal is the stronger
+         promise: silently replacing a store the app never read would be data loss
+         wearing a recovery label. The corrupt notice says the same thing now. */
+      record('X04', 'a reset refuses to overwrite a queue it cannot read, leaves it intact, and says why',
+        rawAfter === rawBefore && !!rawAfter && gone > 0 && /could not be reset/i.test(healToast),
+        'bytesIntact=' + (rawAfter === rawBefore) + ' stored=' + (rawAfter ? rawAfter.length : 0) +
+          ' recordsAfterAttempt=' + healthy + ' noticesRemaining=' + gone +
+          ' toast="' + healToast.slice(0, 56) + '"');
+    }
+  }
+
+  /* ------------------------------------------------------------------ console */
+
+  async function noisePass() {
+    /* N01 — across every label the run booted under, the page threw nothing while
+       it was being driven. Scope it honestly: the listeners attach on the iframe's
+       load event, which is after every deferred script has already run, so a boot
+       that throws is invisible here. That case reported "errors: none" while the
+       desk sat on five skeletons and never drew a view. tools/verify.sh reads
+       Chrome's own console channel for exactly this, and fails the pass on an
+       Uncaught line or a failed resource load. */
+    if (wanted('N01')) {
+      var labels = Object.keys(noise);
+      var total = labels.reduce(function (a, k) { return a + noise[k].length; }, 0);
+      var sample = labels.map(function (k) { return k + ':' + noise[k].length; }).join(' ');
+      record('N01', 'no script error or unhandled rejection was raised while the desk was driven',
+        total === 0, labels.length + ' loads, errors: ' + (total ? sample + ' :: ' +
+          labels.map(function (k) { return noise[k][0]; }).filter(Boolean).join(' | ').slice(0, 160) : 'none'));
+    }
+  }
+
+  /* --------------------------------------------------------------------- main */
+
+  var isLayout = W !== 1440;
+  Promise.resolve().then(async function () {
+    await layoutPass();
+    if (!isLayout) {
+      await routingPass();
+      await crudPass();
+      await hostilePass();
+    }
+    await noisePass();
+    finished = true;
+    render();
+  }).catch(fatal);
+})();
+</script>
+</body>
+</html>

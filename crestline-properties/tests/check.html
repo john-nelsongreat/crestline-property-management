@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HARNESS loading</title>
+<style>
+  body { margin: 0; font: 13px/1.5 ui-monospace, Consolas, monospace; background: #10161f; color: #d8e2ee; }
+  #stage { padding: 8px; }
+  iframe { border: 0; background: #fff; display: block; }
+  #results { padding: 12px; margin: 0; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<pre id="results">running...</pre>
+<script>
+/* ============================================================================
+   Crestline Properties — browser behaviour harness
+   ----------------------------------------------------------------------------
+   tests/unit.js reads the shipped tree. It cannot know what a page looks like
+   once a layout engine has had it, so everything the brief asks for that is
+   only true when rendered lives here: overflow at 390px, tap targets, fluid
+   type, whether an image really decoded, whether a filter changed the cards on
+   screen, whether a submit wrote a record that survived a reload.
+
+   The page runs inside an iframe whose width/height attributes are honoured as
+   its viewport, so the measured layout is the requested layout and not the
+   browser window's (tools/verify.sh sizes the window larger for the same
+   reason). Query: root (default ../), w, h, only (comma-separated row ids).
+
+   A02, A07 and A10 are cited by those ids in assets/site.css and
+   assets/crestline.css. Renaming or deleting one here makes that citation
+   stale, which is the point of citing it.
+
+   Several rows reuse the state the row before them left behind, because that
+   is what a reader does: B03 and B04 follow B02, B05 follows B04, B14 and
+   B15..B17 use the listing B13 opens, B19 and B20 follow B18, B27 and B08
+   follow B07. Each such row says so. A run limited with only= must therefore
+   include its dependency. B24, B30 and B25 are the exception: each one loads
+   contact.html and fills what it needs on its own.
+   ========================================================================== */
+
+(function () {
+  var q = new URLSearchParams(location.search);
+  var ROOT = q.get('root') || '../';
+  var W = parseInt(q.get('w') || '1440', 10);
+  var H = parseInt(q.get('h') || '1000', 10);
+  var ONLY = (q.get('only') || '').split(',').filter(Boolean);
+
+  var out = [];
+  var finished = false;
+  function wanted(id) { return !ONLY.length || ONLY.indexOf(id) !== -1; }
+  function record(id, name, pass, measured) {
+    if (out.some(function (r) { return r.id === id; })) { return; }
+    out.push({ id: id, name: name, pass: pass, measured: String(measured) });
+    render();
+  }
+  function skip(id, name, why) { record(id, name, null, why); }
+  function render() {
+    var passed = out.filter(function (r) { return r.pass === true; }).length;
+    document.getElementById('results').textContent =
+      'VIEWPORT ' + W + 'x' + H + '\n' +
+      'SCORE ' + passed + '/' + out.length + '\n' +
+      'FINISHED ' + (finished ? 1 : 0) + '\n' +
+      out.map(function (r) {
+        return r.id + ' ' + (r.pass === true ? 'PASS' : r.pass === false ? 'FAIL' : 'SKIP') +
+          ' | ' + r.name + ' | ' + r.measured;
+      }).join('\n');
+    document.title = 'HARNESS SCORE ' + passed + '/' + out.length;
+  }
+
+  /* A harness that fails quietly is worse than a red row: the runner would read
+     "no verdict lines" and guess. Any thrown error, including one from a syntax
+     slip in this file, is printed where the verdicts go. */
+  function fatal(e) {
+    if (finished) { return; }
+    finished = true;
+    var detail = String((e && (e.stack || e.message)) || e).split("\n").slice(0, 5).join(" | ");
+    document.getElementById('results').textContent =
+      'HARNESS ERROR ' + detail + '\n' +
+      'SCORE 0/' + out.length + '\nFINISHED 0\n' +
+      out.map(function (r) {
+        return r.id + ' ' + (r.pass === true ? 'PASS' : r.pass === false ? 'FAIL' : 'SKIP') + ' | ' + r.name;
+      }).join('\n');
+    document.title = 'HARNESS ERROR';
+  }
+  window.addEventListener('error', function (ev) { fatal(ev.error || ev.message); });
+
+  /* ---------------------------------------------------------------- plumbing */
+
+  var frame = document.createElement('iframe');
+  frame.setAttribute('width', W);
+  frame.setAttribute('height', H);
+  frame.style.width = W + 'px';
+  frame.style.height = H + 'px';
+  document.getElementById('stage').appendChild(frame);
+
+  function D() { return frame.contentDocument; }
+  function WN() { return frame.contentWindow; }
+  function wait(ms) { return new Promise(function (r) { window.setTimeout(r, ms); }); }
+  function all(css, root) { return Array.prototype.slice.call((root || D()).querySelectorAll(css)); }
+  function one(css, root) { return (root || D()).querySelector(css); }
+  function txt(node) { return node ? (node.textContent || "").replace(/\s+/g, " ").trim() : ""; }
+
+  var noise = {};
+  var label = "";
+
+  function load(url) {
+    return new Promise(function (res) {
+      frame.addEventListener('load', function () {
+        var w = WN();
+        var bucket = noise[label] || (noise[label] = []);
+        w.addEventListener('error', function (e) {
+          if (e.target && e.target.tagName === 'IMG') { return; } /* graded by A12 */
+          bucket.push(String(e.message || e.target || e));
+        });
+        w.addEventListener('unhandledrejection', function (e) { bucket.push('rejection ' + String(e.reason)); });
+        res();
+      }, { once: true });
+      frame.src = ROOT + url;
+    });
+  }
+
+  async function settle(l, url) {
+    label = l;
+    if (!noise[l]) { noise[l] = []; }
+    await load(url);
+    for (var i = 0; i < 80; i++) {
+      if (WN().CRESTLINE && WN().CS && WN().CRESTLINE_CATALOGUE) { break; }
+      await wait(20);
+    }
+    await wait(50);
+    return D();
+  }
+
+  /* Cards and gallery views are lazy, and an unloaded image is not a broken
+     asset. Every src the rendered page points at is therefore re-requested
+     through its own Image() and awaited, so "it decoded" means the file on
+     disk answered, whatever the scroll position did. */
+  function probeAssets(srcs) {
+    var base = D().baseURI;
+    var uniq = srcs.filter(function (s, i) { return srcs.indexOf(s) === i; });
+    return Promise.all(uniq.map(function (src) {
+      return new Promise(function (res) {
+        var url;
+        try { url = new URL(src, base).href; } catch (e) { return res(src + " unresolvable"); }
+        var im = new Image();
+        var timer = window.setTimeout(function () { res(src + " timeout"); }, 4000);
+        im.onload = function () { window.clearTimeout(timer); res(im.naturalWidth > 0 ? null : src + " decoded at 0x0"); };
+        im.onerror = function () { window.clearTimeout(timer); res(url.replace(/^.*\//, src + " (") + " refused)"); };
+        im.src = url;
+      });
+    })).then(function (r) { return r.filter(Boolean); });
+  }
+
+  function assetReport() {
+    var imgs = all("img");
+    var missingAlt = imgs.filter(function (i) { return !i.hasAttribute("alt"); })
+      .map(function (i) { return i.getAttribute("src"); });
+    return { count: imgs.length, srcs: imgs.map(function (i) { return i.getAttribute("src"); }),
+      missingAlt: missingAlt };
+  }
+
+  /* A02 — nothing may extend past the viewport it was handed. Both the document
+     box and the union of painted rectangles are measured: a transform or an
+     absolutely positioned badge can stick out of a document that reports a
+     clean scrollWidth. */
+  function overflowReport() {
+    var w = WN(), de = D().documentElement;
+    var widest = 0, culprit = "";
+    all("body *").forEach(function (n) {
+      var r = n.getBoundingClientRect();
+      if (!r.width && !r.height) { return; }
+      if (r.right > widest) { widest = r.right; culprit = n.tagName.toLowerCase() + "." + String(n.className || "").split(" ")[0]; }
+    });
+    return { inner: w.innerWidth, scroll: Math.max(de.scrollWidth, D().body.scrollWidth),
+      widest: Math.round(widest), culprit: culprit };
+  }
+
+  /* A07 — two populations, both asserted, neither quietly dropped. Primary is
+     what a thumb has to hit on its own: buttons, nav links, form controls, the
+     area chips. Inline is a control nested inside a row that already carries the
+     44px target (the remove button of a filter chip), which keeps the 24px
+     WCAG 2.2 AA floor. Prose links inside a paragraph are not targets at all and
+     are counted out loud so the exclusion is visible. */
+  function targetReport() {
+    var primary = all('a.btn, button, select, input:not([type=checkbox]):not([type=radio]), .nav-panel a, a.chip')
+      .filter(function (n) { return !n.closest(".filter-tag"); });
+    var inline = all(".filter-tag button");
+    var under = [];
+    var counted = 0;
+    function measure(n, floor) {
+      var r = n.getBoundingClientRect();
+      if (!r.width && !r.height) { return false; }
+      if (n.offsetParent === null && n.tagName !== "BODY") { return false; }
+      var h = Math.round(r.height), wd = Math.round(r.width);
+      if (h < floor || wd < 24) {
+        under.push(String(n.className || n.tagName).split(" ")[0] + "=" + wd + "x" + h);
+      }
+      return true;
+    }
+    primary.forEach(function (n) { if (measure(n, 44)) { counted++; } });
+    var inlineCounted = 0;
+    inline.forEach(function (n) { if (measure(n, 24)) { inlineCounted++; } });
+    return { counted: counted, inline: inlineCounted, under: under,
+      prose: all("p a:not(.btn), li a:not(.btn)").length };
+  }
+
+  /* A10 — the scale is clamp() bands, so a rendered size must sit inside its
+     band, and verify.sh compares the printed px across three widths. */
+  function typeReport() {
+    var w = WN();
+    function px(sel, prop) {
+      var n = one(sel);
+      return n ? Math.round(parseFloat(w.getComputedStyle(n)[prop]) * 10) / 10 : 0;
+    }
+    return { inner: w.innerWidth, h1: px("h1", "fontSize"), body: px("body", "fontSize"),
+      lead: px(".lead", "fontSize") || px("main p", "fontSize"),
+      h1text: txt(one("h1")).slice(0, 24) };
+  }
+
+  /* A real edit: the live checks are bound to change and blur, not input, so a
+     test that only fires input would prove nothing about the repair path. */
+  function edit(id, value) {
+    var n = D().getElementById(id);
+    if (!n) { return false; }
+    if (n.type === "checkbox") { n.checked = !!value; } else { n.value = value; }
+    n.dispatchEvent(new (WN().Event)("input", { bubbles: true }));
+    n.dispatchEvent(new (WN().Event)("change", { bubbles: true }));
+    n.dispatchEvent(new (WN().Event)("blur", { bubbles: true }));
+    return true;
+  }
+  function tick(id) { return edit(id, true); }
+  function submit(id) {
+    var f = D().getElementById(id);
+    f.dispatchEvent(new (WN().Event)("submit", { bubbles: true, cancelable: true }));
+    return f;
+  }
+  function fieldErr(id) {
+    var n = D().getElementById(id);
+    return n ? txt(n.closest(".field").querySelector(".error-text")) : "no such field";
+  }
+  function invalidCount(formId) { return all("#" + formId + " .field--invalid").length; }
+
+  /* The expectation for a submit is not typed into this file. It is read off
+     the DOM the harness is looking at and run through the rule module, so the
+     assertion is "the page flagged what the rules say, for these values" —
+     which still works when a field is prefilled and fails if the page's own
+     reader (site.js readValues) disagrees with this one. */
+  function domValues(key, prefix) {
+    var V = WN().CRESTLINE_VALIDATE, o = {};
+    V.FORMS[key].fields.forEach(function (f) {
+      var n = D().getElementById(prefix + "-" + f.name);
+      if (!n) { return; }
+      o[f.name] = f.type === "checkbox" ? n.checked : n.value;
+    });
+    return o;
+  }
+  function expectedInvalid(key, prefix) {
+    return WN().CRESTLINE_VALIDATE.validate(key, domValues(key, prefix)).errors
+      .map(function (e) { return e.field; }).sort();
+  }
+  function flaggedNames(formId, prefix) {
+    return all("#" + formId + " .field--invalid").map(function (fl) {
+      var i = fl.querySelector(".input, .select, .textarea, input[type=checkbox]");
+      return i ? i.id.slice(prefix.length + 1) : "?";
+    }).sort();
+  }
+  function sameSet(a, b) {
+    return a.length === b.length && a.every(function (x, i) { return x === b[i]; });
+  }
+  /* A field is marked required in the markup with <span class="req">. That star
+     and the rule set are written in two different files, so nothing but this
+     check stops them drifting apart. */
+  function starredNames(key, prefix) {
+    var out = [];
+    WN().CRESTLINE_VALIDATE.FORMS[key].fields.forEach(function (f) {
+      var n = D().getElementById(prefix + "-" + f.name);
+      if (!n) { return; }
+      var host = n.closest(".field") || (n.closest("label") && n.closest("label").parentNode) || n.parentNode;
+      if (host && host.querySelector(".req")) { out.push(f.name); }
+    });
+    return out.sort();
+  }
+  function rejectsEmptyNames(key) {
+    return WN().CRESTLINE_VALIDATE.FORMS[key].fields.filter(function (f) {
+      return (f.rules || []).some(function (r) { return r(f.type === "checkbox" ? false : "") !== null; });
+    }).map(function (f) { return f.name; }).sort();
+  }
+  function fillPropertyForm() {
+    edit("pq-name", "Amaka Nwosu");
+    edit("pq-email", "amaka.nwosu@example.com");
+    edit("pq-phone", "0802 331 9087");
+    edit("pq-ref", "CRS-L-102");
+    var intent = D().getElementById("pq-intent");
+    edit("pq-intent", intent.options[1].value);
+    edit("pq-when", "Saturday morning");
+    edit("pq-message", "We are a family of four looking for a serviced two-bedroom apartment with a working lift and 24-hour power.");
+    tick("pq-consent");
+  }
+
+  var PAGES = [
+    ["index.html", "home"],
+    ["properties.html", "register"],
+    ["properties.html?city=Lagos&q=duplex&purpose=To+rent", "filtered"],
+    ["property.html?ref=CRS-L-102", "detail"],
+    ["services.html", "services"],
+    ["about.html", "about"],
+    ["contact.html", "contact"]
+  ];
+  var TOTAL = 0;
+  var stars = {};
+  function starOf(key, prefix) {
+    stars[key] = { marked: starredNames(key, prefix), enforced: rejectsEmptyNames(key) };
+  }
+
+  /* ========================================================================== */
+
+  (async function run() { try {
+    /* --- A-series: layout, one pass over all six pages --------------------- */
+    if (wanted("A01") || wanted("A02") || wanted("A07") || wanted("A10") || wanted("A12")) {
+      var wide = [], errors = [], altless = [], broken = [], taps = { counted: 0, inline: 0, under: [], prose: 0 };
+      var h1 = {}, bodyPx = [], leadPx = [];
+      for (var i = 0; i < PAGES.length; i++) {
+        await settle(PAGES[i][1], PAGES[i][0]);
+        WN().scrollTo(0, 0);
+        var o = overflowReport();
+        if (o.scroll > o.inner + 1 || o.widest > o.inner + 1) {
+          wide.push(PAGES[i][1] + " doc=" + o.scroll + " painted=" + o.widest + " inner=" + o.inner + " (" + o.culprit + ")");
+        }
+        var t = targetReport();
+        taps.counted += t.counted;
+        taps.inline += t.inline;
+        taps.prose += t.prose;
+        t.under.forEach(function (u) { taps.under.push(PAGES[i][1] + " " + u); });
+        var ty = typeReport();
+        h1[PAGES[i][1]] = ty.h1;
+        bodyPx.push(ty.body);
+        if (ty.lead) { leadPx.push(ty.lead); }
+        if (!one("h1")) { errors.push(PAGES[i][1] + ": no h1"); }
+        if (all("h1").length > 1) { errors.push(PAGES[i][1] + ": " + all("h1").length + " h1"); }
+        if (!txt(one("title"))) { errors.push(PAGES[i][1] + ": empty <title>"); }
+        var ar = assetReport();
+        ar.missingAlt.forEach(function (s) { altless.push(PAGES[i][1] + " " + s); });
+        (await probeAssets(ar.srcs)).forEach(function (b) { broken.push(PAGES[i][1] + " " + b); });
+        if (PAGES[i][1] === "register") { TOTAL = WN().CRESTLINE_CATALOGUE.derived(WN().CRESTLINE.properties).total; }
+      }
+      var thrown = Object.keys(noise).reduce(function (a, k) {
+        return a.concat(noise[k].map(function (e) { return k + ": " + e; }));
+      }, []);
+      record("A01", "the six pages and a filtered view load with one h1, a title, and nothing thrown",
+        thrown.length === 0 && errors.length === 0,
+        [thrown.concat(errors).slice(0, 3).join(" / ") || "clean", "views=" + PAGES.length].join(", "));
+      record("A02", "no element is painted outside the viewport at this width",
+        wide.length === 0, W + "px, offenders: " + (wide.slice(0, 3).join(" ; ") || "none"));
+      record("A07", "primary targets reach 44px and nested controls reach 24px",
+        taps.counted >= 20 && taps.inline >= 1 && taps.under.length === 0,
+        taps.counted + " primary + " + taps.inline + " nested (" + taps.prose +
+          " prose links excluded), under floor: " + (taps.under.slice(0, 4).join(" ") || "none"));
+      record("A10", "type lands inside its clamp bands at this width",
+        bodyPx.every(function (p) { return p >= 16; }) &&
+        Object.keys(h1).every(function (k) { return h1[k] >= 22 && h1[k] <= 60; }) &&
+        leadPx.every(function (p) { return p >= 16 && p <= 24; }),
+        "body>=" + Math.min.apply(null, bodyPx) + " h1=" + JSON.stringify(h1));
+      record("A12", "every image the six pages reference decodes, and every one has alt",
+        broken.length === 0 && altless.length === 0,
+        "failures: " + (broken.concat(altless).slice(0, 3).join(" ; ") || "none") + ", alt-less=" + altless.length);
+    }
+
+    /* --- A11: a query value is text, never markup ------------------------- */
+    if (wanted("A11")) {
+      var payload = '<img src=x onerror="window.__crestline_xss=1">';
+      await settle("escaping", "properties.html?q=" + encodeURIComponent(payload));
+      await wait(80);
+      var bar = D().getElementById("results-bar");
+      var injected = !!one("#results-bar img[src=x], #results-grid img[src=x]");
+      var fired = WN().__crestline_xss === 1;
+      var echoed = txt(bar).indexOf("<img src=x") !== -1;
+      record("A11", "a query value is painted as text and never becomes an element",
+        !injected && !fired && echoed,
+        "element=" + injected + " handler fired=" + fired + ' echoed="' + txt(bar).slice(0, 30) + '"');
+    }
+
+    /* --- A13: the keyboard route ----------------------------------------- */
+    if (wanted("A13")) {
+      await settle("home", "index.html");
+      var skipLink = one(".skip-link");
+      var focusables = all('a[href], button, input:not([type=hidden]), select, textarea, [tabindex="0"]')
+        .filter(function (n) { return !n.closest("[hidden]") && n.getAttribute("aria-hidden") !== "true"; });
+      /* The 220ms slide is a transition, and a mid-transition box is not a value
+         this harness can read reliably: under Chrome's virtual-time budget the
+         animating frames either have not run or have already settled. So the
+         measurement stops this one animation and grades the resting position the
+         :focus rule resolves to. The fact under test — focusing paints the link
+         inside the viewport — is the same fact with or without the slide, and a
+         missing :focus rule still lands at -100px. */
+      var freeze = D().createElement("style");
+      freeze.textContent = ".skip-link { transition: none !important; }";
+      D().head.appendChild(freeze);
+      if (skipLink) { WN().focus(); skipLink.focus(); }
+      await wait(60);
+      var r = skipLink ? skipLink.getBoundingClientRect() : { top: -99, height: 0 };
+      var focusRow = {
+        active: D().activeElement === skipLink,
+        pseudo: skipLink && skipLink.matches ? skipLink.matches(":focus") : "no matches()",
+        top: Math.round(r.top), height: Math.round(r.height)
+      };
+      freeze.remove();
+      record("A13", "tab order starts at a skip link that paints on focus",
+        !!skipLink && focusables[0] === skipLink && focusRow.height > 0 && focusRow.top >= 0 &&
+        txt(one("#main") || one("main")) !== "" && !!one("#main, main"),
+        "first=" + (focusables[0] ? String(focusables[0].className) : "none") +
+          " painted=" + (focusRow.height > 0 && focusRow.top >= 0) +
+          " active=" + focusRow.active + " :focus=" + focusRow.pseudo +
+          " box=" + focusRow.top + "x" + focusRow.height +
+          " target=" + (!!one("#main, main")));
+    }
+
+    /* --- B01 mobile navigation ------------------------------------------- */
+    if (wanted("B01")) {
+      await settle("home", "index.html");
+      var toggle = D().getElementById("nav-toggle");
+      var panel = D().getElementById("nav-panel");
+      if (!toggle || !panel) { record("B01", "the navigation opens, closes, and routes", false, "toggle or panel missing"); }
+      else {
+        var startOpen = panel.classList.contains("is-open");
+        var startAria = toggle.getAttribute("aria-expanded");
+        toggle.click(); await wait(30);
+        var opened = panel.classList.contains("is-open") && toggle.getAttribute("aria-expanded") === "true";
+        var heightOpen = Math.round(panel.getBoundingClientRect().height);
+        var link = one("#nav-panel a[href]");
+        var linkCount = all("#nav-panel a[href]").length;
+        toggle.click(); await wait(30);
+        var closed = !panel.classList.contains("is-open") && toggle.getAttribute("aria-expanded") === "false";
+        /* a link inside the panel must close it: on a phone an open panel covers
+           the page you just asked for */
+        panel.classList.add("is-open");
+        if (link) { link.click(); }
+        await wait(30);
+        var linkClosed = !panel.classList.contains("is-open");
+        record("B01", "the navigation opens, closes, and a link inside it closes it",
+          !startOpen && startAria === "false" && opened && closed && heightOpen > 0 && linkCount >= 4 && linkClosed,
+          "links=" + linkCount + " openH=" + heightOpen + " afterLink=" + linkClosed);
+      }
+    }
+
+    /* --- B02 the register starts complete --------------------------------- */
+    if (wanted("B02")) {
+      await settle("register", "properties.html");
+      TOTAL = TOTAL || WN().CRESTLINE_CATALOGUE.derived(WN().CRESTLINE.properties).total;
+      var shown = all("#results-grid .pcard").length;
+      var skeletons = all("#results-grid .skeleton").length;
+      record("B02", "the unfiltered register shows every published listing, no skeleton left",
+        shown === TOTAL && shown > 0 && skeletons === 0 && /all published listings/i.test(txt(D().getElementById("results-bar"))),
+        "cards=" + shown + " derived=" + TOTAL + " skeletons=" + skeletons);
+    }
+
+    /* --- B03 search agrees with the catalogue ---------------------------- */
+    if (wanted("B03")) {
+      edit("f-q", "duplex");
+      await wait(60);
+      var CAT = WN().CRESTLINE_CATALOGUE;
+      var expect = CAT.applyFilters(WN().CRESTLINE.properties, CAT.parseQuery("?q=duplex")).length;
+      var got = all("#results-grid .pcard").length;
+      var barText = txt(D().getElementById("results-bar"));
+      record("B03", "a search term narrows the grid to what the catalogue computes",
+        got === expect && got > 0 && got < TOTAL && /duplex/i.test(barText),
+        "cards=" + got + " expected=" + expect + ' bar="' + barText.slice(0, 40) + '"');
+    }
+
+    /* --- B04 a city filter + chip --------------------------------------- */
+    if (wanted("B04")) {
+      edit("f-city", "Abuja");
+      await wait(60);
+      var cards = all("#results-grid .pcard");
+      var chips = all('#results-bar .filter-tag [data-clear]');
+      var named = cards.length > 0 && cards.every(function (c) { return txt(c.querySelector(".pcard__loc")).indexOf("Abuja") !== -1; });
+      var count = txt(one("#results-bar .results-bar__count"));
+      var chipTxt = txt(one("#results-bar .active-filters"));
+      var expect4 = WN().CRESTLINE_CATALOGUE.applyFilters(WN().CRESTLINE.properties,
+        WN().CRESTLINE_CATALOGUE.parseQuery("?q=duplex&city=Abuja")).length;
+      record("B04", "a city filter narrows within the live search and raises a labelled chip",
+        cards.length === expect4 && expect4 > 0 && named && chips.length >= 2 &&
+        /City: Abuja/.test(chipTxt) && count.indexOf(expect4 + " listing") === 0,
+        cards.length + " cards (catalogue " + expect4 + "), " + chips.length + " chips, '" + count.slice(0, 22) + "'");
+    }
+
+    /* --- B05 removing one chip (needs B04) ------------------------------ */
+    if (wanted("B05")) {
+      var cityChip = one('#results-bar [data-clear="city"]');
+      if (!cityChip) { skip("B05", "removing a chip drops that filter alone", "run B04 first"); }
+      else {
+        cityChip.click();
+        await wait(60);
+        var back = all("#results-grid .pcard").length;
+        var CAT5 = WN().CRESTLINE_CATALOGUE;
+        var expect5 = CAT5.applyFilters(WN().CRESTLINE.properties, CAT5.parseQuery("?q=duplex")).length;
+        var qChips = all('#results-bar [data-clear="q"]').length;
+        record("B05", "removing a chip drops that filter alone",
+          back === expect5 && expect5 > 0 && expect5 < TOTAL &&
+          D().getElementById("f-city").value === "" && qChips === 1,
+          "cards=" + back + " (search alone expects " + expect5 + "), search chip kept=" + qChips);
+      }
+    }
+
+    /* --- B06 two filters combine with AND -------------------------------- */
+    if (wanted("B06")) {
+      await settle("register", "properties.html");
+      edit("f-purpose", "To rent");
+      edit("f-type", "Duplex");
+      await wait(60);
+      var CAT6 = WN().CRESTLINE_CATALOGUE;
+      var expect6 = CAT6.applyFilters(WN().CRESTLINE.properties, CAT6.parseQuery("?purpose=To+rent&type=Duplex")).length;
+      var cards6 = all("#results-grid .pcard");
+      var refs = cards6.map(function (c) { return c.getAttribute("data-ref"); });
+      var records = WN().CRESTLINE.properties.filter(function (p) { return refs.indexOf(p.ref) !== -1; });
+      var both = records.length === cards6.length && records.every(function (p) {
+        return p.purpose === "To rent" && p.type === "Duplex";
+      });
+      record("B06", "two filters combine with AND, not OR",
+        cards6.length === expect6 && cards6.length > 0 && both,
+        cards6.length + " cards " + refs.join(",") + " expected=" + expect6);
+    }
+
+    /* --- B07 sorting is what the screen shows, and the mixing is admitted -- */
+    if (wanted("B07")) {
+      await settle("register", "properties.html");
+      edit("f-sort", "price-asc");
+      await wait(60);
+      var read = all("#results-grid .pcard").map(function (c) {
+        var m = /₦([\d.,]+)\s*(k|m|bn)/.exec(txt(c.querySelector(".pcard__price")));
+        if (!m) { return null; }
+        var n = Number(m[1].replace(/,/g, ""));
+        return m[2] === "bn" ? n * 1e9 : m[2] === "m" ? n * 1e6 : n * 1e3;
+      }).filter(function (n) { return n !== null; });
+      var asc = read.length > 3 && read.every(function (n, i) { return i === 0 || read[i - 1] <= n; });
+      var caveat = /mix.*sale|asking price with/i.test(txt(D().getElementById("results-bar")));
+      record("B07", "price-asc is ascending on screen and says when it mixes bases",
+        asc && caveat, read.slice(0, 4).join(" ") + " ... " + read.slice(-1) + " caveat=" + caveat);
+      edit("f-purpose", "For sale");
+      await wait(150);
+      var BY = {};
+      WN().CRESTLINE.properties.forEach(function (p) { BY[p.ref] = p; });
+      var shown = all("#results-grid .pcard").map(function (c) { return BY[c.getAttribute("data-ref")]; });
+      var salePrices = shown.filter(Boolean).map(function (p) { return p.price; });
+      var allSale = shown.length > 1 && shown.every(function (p) { return p && p.purpose === "For sale"; });
+      var sortedSale = salePrices.every(function (n, i) { return i === 0 || salePrices[i - 1] <= n; });
+      record("B27", "the sort survives a second filter and orders the prices on screen",
+        allSale && sortedSale && salePrices.length === shown.length,
+        shown.length + " cards purposeAll=" + allSale + " ascending=" + sortedSale +
+          " " + salePrices.slice(0, 3).join(" ") + (salePrices.length > 3 ? " ..." : ""));
+    }
+
+    /* --- B08 the state is in the address bar ----------------------------- */
+    if (wanted("B08")) {
+      var CAT8 = WN().CRESTLINE_CATALOGUE;
+      var raw8 = WN().location.search;
+      var st8 = CAT8.parseQuery(raw8);
+      /* Nothing the parser drops may survive in the bar, and nothing it keeps
+         may be missing from it: that is the whole sharing promise. */
+      var roundTrip = CAT8.serialiseQuery(st8) === raw8;
+      var drift = all('#filter-form [data-filter="city"], #filter-form [data-filter="purpose"],' +
+        '#filter-form [data-filter="type"], #filter-form [data-filter="status"],' +
+        '#filter-form [data-filter="sort"], #filter-form [data-filter="q"],' +
+        '#filter-form [data-filter="band"]').filter(function (input) {
+        var key = input.getAttribute("data-filter");
+        if (input.type === "radio") { return input.checked !== (st8[key] === input.value); }
+        return input.value !== (st8[key] || "");
+      }).map(function (n) {
+        return n.getAttribute("data-filter") + "=\"" + String(n.value).slice(0, 12) +
+          (n.type === "radio" ? "\" checked=" + n.checked : "\"");
+      });
+      var share = one("[data-copy-link]");
+      record("B08", "the address bar round-trips the filters and the share control knows it",
+        roundTrip && drift.length === 0 && st8.sort === "price-asc" && st8.purpose === "For sale" &&
+        !!share && share.disabled === false,
+        "round-trip=" + roundTrip + " drift: " + (drift.join(" ") || "none") +
+          " bar=" + decodeURIComponent(raw8).slice(0, 40) + " disabled=" + (share ? share.disabled : "absent"));
+    }
+
+    /* --- B09 a shared URL rebuilds everything --------------------------- */
+    if (wanted("B09")) {
+      await settle("shared", "properties.html?purpose=To+rent&type=Duplex&sort=price-asc");
+      var CAT9 = WN().CRESTLINE_CATALOGUE;
+      var expect9 = CAT9.applyFilters(WN().CRESTLINE.properties, CAT9.parseQuery("?purpose=To+rent&type=Duplex")).length;
+      var got9 = all("#results-grid .pcard").length;
+      record("B09", "a shared URL rebuilds the same results and the same controls",
+        got9 === expect9 && D().getElementById("f-purpose").value === "To rent" &&
+        D().getElementById("f-type").value === "Duplex" && D().getElementById("f-sort").value === "price-asc",
+        "cards=" + got9 + "/" + expect9 + " controls restored");
+    }
+
+    /* --- B10 the impossible filter -------------------------------------- */
+    if (wanted("B10")) {
+      await settle("empty", "properties.html?type=Land&purpose=Shortlet");
+      var zero = all("#results-grid .pcard").length;
+      var gridTxt = txt(D().getElementById("results-grid"));
+      var clear = one("#results-grid [data-clear]");
+      if (clear) { clear.click(); await wait(60); }
+      record("B10", "an impossible filter says so plainly and the way out works",
+        zero === 0 && /no listing matches/i.test(gridTxt) && !!clear &&
+        all("#results-grid .pcard").length === TOTAL,
+        '"' + gridTxt.slice(0, 38) + '" recovered=' + all("#results-grid .pcard").length + "/" + TOTAL);
+    }
+
+    /* --- B11/B12/B13 the detail page ------------------------------------ */
+    if (wanted("B11")) {
+      await settle("detail", "property.html?ref=CRS-L-102");
+      var rec = WN().CRESTLINE.properties.filter(function (p) { return p.ref === "CRS-L-102"; })[0];
+      var badge = txt(one("#property .badge"));
+      record("B11", "a listing renders the record it was addressed with",
+        txt(one("#property h1")) === rec.title && D().title.indexOf(rec.title) === 0 &&
+        badge === rec.status && txt(one("#aside-ref")).indexOf(rec.ref) !== -1,
+        'h1="' + txt(one("#property h1")).slice(0, 34) + '" badge="' + badge + '" ref="' + txt(one("#aside-ref")).slice(0, 12) + '"');
+    }
+
+    if (wanted("B12")) {
+      await settle("unknown", "property.html?ref=CRS-L-9999");
+      var slot = D().getElementById("property");
+      var t = txt(slot);
+      record("B12", "an unknown reference explains itself and offers a route out",
+        t.length > 60 && /CRS-L-9999/.test(t) && all("#property a.btn").length > 0 &&
+        !one("#property .pcard") && D().getElementById("enquiry").hidden === true,
+        '"' + t.slice(0, 52) + '" links=' + all("#property a.btn").length);
+    }
+
+    if (wanted("B13")) {
+      await settle("detail", "property.html?ref=CRS-L-102");
+      var declared13 = WN().CRESTLINE_MANIFEST.propertyViews["CRS-L-102"];
+      var dom13 = assetReport();
+      var thumbs = all(".gallery .thumb");
+      var paths = declared13.map(function (v) {
+        return "assets/properties/CRS-L-102" + (v === "elevation" ? "" : "-" + v) + ".svg";
+      });
+      var mainImg = D().getElementById("gallery-main");
+      var before13 = mainImg.getAttribute("src");
+      var pressedBefore = thumbs.length ? thumbs[0].getAttribute("aria-pressed") : "none";
+      if (thumbs[1]) { thumbs[1].click(); }
+      await wait(140);
+      var after13 = mainImg.getAttribute("src");
+      var caption13 = txt(D().getElementById("gallery-caption"));
+      var bad13 = await probeAssets(paths);
+      record("B13", "every declared drawing loads and the thumbnails really swap the main image",
+        bad13.length === 0 && thumbs.length === declared13.length && paths.indexOf(before13) !== -1 &&
+        paths.indexOf(after13) !== -1 && after13 !== before13 && pressedBefore === "true" &&
+        thumbs[1].getAttribute("aria-pressed") === "true" && caption13.length > 12,
+        declared13.length + " views, " + String(before13).split("/").pop() + " -> " +
+          String(after13).split("/").pop() + ", failures: " + (bad13.join(" ; ") || "none"));
+    }
+
+    /* --- B14 the rent schedule is arithmetic, not prose ------------------ */
+    if (wanted("B14")) {
+      var CAT14 = WN().CRESTLINE_CATALOGUE;
+      var p14 = WN().CRESTLINE.properties.filter(function (p) { return p.ref === "CRS-L-102"; })[0];
+      var fp = CAT14.firstPayment(p14);
+      var rows = all("#property .price-summary .price-summary__row");
+      var domText = txt(one("#property .price-summary"));
+      var everyRow = fp && fp.rows.every(function (r) { return domText.indexOf(CAT14.money(r.v)) !== -1; });
+      var totalRow = !!one("#property .price-summary__total");
+      record("B14", "the rent schedule on the page is the arithmetic in the catalogue",
+        !!fp && rows.length === fp.rows.length && !!everyRow && totalRow,
+        rows.length + " rows for " + (fp ? fp.rows.length : "no") + " computed, total " +
+          (fp ? CAT14.money(fp.total) : "n/a") + " shown=" +
+          (fp ? domText.indexOf(CAT14.money(fp.total)) !== -1 : false));
+    }
+
+    /* --- B15..B21 the enquiry journey (B15 works on the listing B13 opened) -- */
+    if (wanted("B15")) {
+      starOf("propertyEnquiry", "pq");
+      var expectSet = expectedInvalid("propertyEnquiry", "pq");
+      submit("property-enquiry");
+      await wait(50);
+      var flagged = all("#property-enquiry .field--invalid");
+      var gotSet = flaggedNames("property-enquiry", "pq");
+      var withMsg = flagged.filter(function (f) { return txt(f.querySelector(".error-text")).length > 12; }).length;
+      var statusTxt = txt(one("#property-enquiry [data-form-status]"));
+      var act = D().activeElement;
+      var focusedIsFirst = !!act && !!act.closest && act.closest(".field") === flagged[0];
+      var alertRole = !!one('#property-enquiry [data-form-status] [role="alert"]');
+      record("B15", "a submit flags exactly the fields the rules refuse, each with a sentence, and moves focus",
+        sameSet(gotSet, expectSet) && withMsg === expectSet.length && alertRole &&
+        statusTxt.indexOf(expectSet.length + " fields need your attention") !== -1 && focusedIsFirst,
+        gotSet.join(",") + " vs " + expectSet.join(",") + ", messages=" + withMsg +
+          ", alert=" + alertRole + ", focus=" + (act ? act.id : "none"));
+    }
+
+    if (wanted("B16")) {
+      var cleared = edit("pq-name", "Amaka Nwosu");
+      await wait(40);
+      var nameStillInvalid = D().getElementById("pq-name").closest(".field").classList.contains("field--invalid");
+      edit("pq-email", "amaka@@broken");
+      await wait(40);
+      var emailErr = fieldErr("pq-email");
+      edit("pq-email", "amaka.nwosu@example.com");
+      await wait(40);
+      record("B16", "repairing a field clears its error, and a malformed email is still refused",
+        cleared && !nameStillInvalid && /@|domain/i.test(emailErr) && fieldErr("pq-email") === "",
+        'name cleared=' + !nameStillInvalid + ' email="' + emailErr.slice(0, 44) + '"');
+    }
+
+    if (wanted("B17")) {
+      var f17 = WN().CRESTLINE_VALIDATE.FORMS.propertyEnquiry.fields.filter(function (x) { return x.name === "message"; })[0];
+      var max = WN().CRESTLINE_VALIDATE.bound(f17, "maxLen");
+      var counter = one('[data-counter-for="message"]');
+      /* Three lengths. "Refuse the same length" is only decidable at the
+         boundary: at the ceiling neither may complain, one character past it
+         both must, and twelve past it is what a rambling enquiry actually
+         looks like. Twelve alone lets an off-by-one through the door. */
+      edit("pq-message", new Array(max + 1).join("a"));
+      await wait(40);
+      var atMaxTxt = txt(counter);
+      submit("property-enquiry");
+      await wait(50);
+      var atMaxErr = fieldErr("pq-message");
+      edit("pq-message", new Array(max + 2).join("a"));
+      await wait(40);
+      var edgeTxt = txt(counter);
+      submit("property-enquiry");
+      await wait(50);
+      var edgeErr = fieldErr("pq-message");
+      edit("pq-message", new Array(max + 13).join("a"));
+      await wait(40);
+      var counterTxt = txt(counter);
+      submit("property-enquiry");
+      await wait(50);
+      var msgErr = fieldErr("pq-message");
+      record("B17", "the counter and the validator refuse the same length, at the ceiling and past it",
+        atMaxTxt.indexOf("over") === -1 && atMaxErr === "" &&
+        /over by 1$/.test(edgeTxt) && edgeErr !== "" &&
+        counterTxt.indexOf(max) !== -1 && /over by 12/.test(counterTxt) && /600|characters/.test(msgErr),
+        "max=" + max + ' atMax="' + atMaxTxt + '" err="' + atMaxErr + '" edge="' + edgeTxt +
+          '" err="' + edgeErr + '" over="' + counterTxt.slice(0, 28) + '" err="' + msgErr.slice(0, 30) + '"');
+      edit("pq-message", "We are a family of four looking for a serviced two-bedroom apartment with 24-hour power and a working lift.");
+      await wait(30);
+    }
+
+    var ref1 = "";
+    if (wanted("B18")) {
+      await settle("detail", "property.html?ref=CRS-L-102");
+      fillPropertyForm();
+      submit("property-enquiry");
+      await wait(90);
+      var receipt = D().getElementById("enquiry-receipt");
+      ref1 = receipt.getAttribute("data-receipt") || "";
+      record("B18", "a complete enquiry is logged, receipted with a reference, and marked stored",
+        /^CRS-E-\d{4}$/.test(ref1) && receipt.getAttribute("data-persisted") === "yes" &&
+        D().getElementById("property-enquiry").hidden === true &&
+        /Enquiry logged/.test(txt(receipt)) && /Reference /.test(txt(receipt)),
+        "ref=" + ref1 + " formHidden=" + D().getElementById("property-enquiry").hidden);
+    }
+
+    if (wanted("B19")) {
+      var mail = one('#enquiry-receipt a[href^="mailto:"]');
+      var copyBtn = one("[data-copy-enquiry]");
+      var decoded = mail ? decodeURIComponent(mail.href) : "";
+      var routes = {
+        to: /^mailto:[^?]*@/.test(mail ? mail.getAttribute("href") : ""),
+        ref: decoded.indexOf(ref1) !== -1,
+        sender: /From: Amaka Nwosu \/ 0802 331 9087 \/ amaka\.nwosu@example\.com/.test(decoded),
+        property: /Property: CRS-L-102/.test(decoded)
+      };
+      /* The clipboard is an external system whose permission state this page
+         cannot control, so both of its outcomes are armed here: the product owns
+         announcing either one, and a button that only handles success is a dead
+         button the moment the browser says no. */
+      var nav = WN().navigator;
+      var realClipboard = nav.clipboard;
+      function armClipboard(promiseFactory) {
+        Object.defineProperty(nav, "clipboard", {
+          configurable: true,
+          value: { writeText: promiseFactory }
+        });
+      }
+      var labelOK = "";
+      var labelBlocked = "";
+      if (copyBtn) {
+        armClipboard(function () { return WN().Promise.resolve(); });
+        copyBtn.click();
+        await wait(200);
+        labelOK = txt(copyBtn);
+        armClipboard(function () { return WN().Promise.reject(new Error("denied")); });
+        copyBtn.click();
+        await wait(200);
+        labelBlocked = txt(copyBtn);
+        Object.defineProperty(nav, "clipboard", { configurable: true, value: realClipboard });
+      }
+      record("B19", "the receipt hands the enquiry to a person by two complete routes",
+        !!mail && routes.to && routes.ref && routes.sender && routes.property && !!copyBtn &&
+        /Copied/.test(labelOK) && /select and copy manually/i.test(labelBlocked),
+        "mailto " + ref1 + "=" + routes.ref + " sender=" + routes.sender +
+          " property=" + routes.property + " copied=\"" + labelOK.slice(0, 12) +
+          "\" denied=\"" + labelBlocked.slice(0, 30) + "\"");
+    }
+
+    if (wanted("B20")) {
+      var another = one("[data-another-enquiry]");
+      if (!another) { skip("B20", "logging another enquiry restores a clean form", "run B18 first"); }
+      else {
+        another.click();
+        await wait(50);
+        var form20 = D().getElementById("property-enquiry");
+        record("B20", "logging another enquiry restores a clean form",
+          form20.hidden === false && txt(D().getElementById("enquiry-receipt")) === "" &&
+          !D().getElementById("enquiry-receipt").hasAttribute("data-receipt") &&
+          D().getElementById("pq-name").value === "" && invalidCount("property-enquiry") === 0,
+          "form restored, receipt cleared, ref field=" + D().getElementById("pq-ref").value);
+      }
+    }
+
+    if (wanted("B21")) {
+      await settle("detail-reload", "property.html?ref=CRS-L-102");
+      fillPropertyForm();
+      submit("property-enquiry");
+      await wait(90);
+      var ref2 = D().getElementById("enquiry-receipt").getAttribute("data-receipt") || "";
+      /* The reference is allocated from the highest number already in storage
+         (store.js nextRef), so a ref one higher than the pre-reload record is
+         only possible if that record was read back out of the store after a
+         full page reload. That is the persistence proof, and it needs no
+         privileged access to localStorage from the parent frame. */
+      var bumped = /^CRS-E-\d{4}$/.test(ref2) && Number(ref2.slice(6)) === Number(ref1.slice(6)) + 1;
+      record("B21", "an enquiry written before a reload is read back after it",
+        bumped, "before reload " + ref1 + " -> after reload " + ref2);
+    }
+
+    /* --- B22 valuation desk --------------------------------------------- */
+    if (wanted("B22")) {
+      await settle("services", "services.html");
+      starOf("valuation", "vq");
+      var expect22 = expectedInvalid("valuation", "vq");
+      submit("valuation-form");
+      await wait(50);
+      var got22 = flaggedNames("valuation-form", "vq");
+      edit("vq-name", "Tunde Bakare");
+      edit("vq-phone", "0803 412 7788");
+      edit("vq-email", "tunde.bakare@example.com");
+      edit("vq-area", "Ikoyi, Lagos");
+      var type22 = D().getElementById("vq-type");
+      edit("vq-type", type22.options[1].value);
+      var purpose22 = D().getElementById("vq-purpose");
+      edit("vq-purpose", purpose22.options[1].value);
+      edit("vq-notes", "Built 1998, title is a registered certificate of occupancy.");
+      tick("vq-consent");
+      submit("valuation-form");
+      await wait(90);
+      var vr = D().getElementById("valuation-receipt");
+      /* The record has to carry a service the register actually offers, because
+         the operations desk filters its queue on that string and a title that
+         only exists in this form's literal is an enquiry nobody can find. The
+         oracle is the register, not the form: the value is read back out of the
+         receipt's mailto body, which store.asText built from the stored record. */
+      var mailHref = vr.querySelector('[href^="mailto:"]');
+      var body22 = decodeURIComponent(((mailHref && mailHref.getAttribute("href")) || "")
+        .replace(/^[^?]*\?/, "").split("&").filter(function (kv) { return kv.indexOf("body=") === 0; })
+        .map(function (kv) { return kv.slice(5); }).join(""));
+      var svc22 = ((/^Service: (.*)$/m.exec(body22) || [])[1] || "").trim();
+      var TITLES22 = WN().CRESTLINE.services.map(function (s) { return s.title; });
+      record("B22", "the instruction request refuses what is missing and logs what is complete",
+        sameSet(got22, expect22) && /^CRS-E-\d{4}$/.test(vr.getAttribute("data-receipt") || "") &&
+        vr.getAttribute("data-persisted") === "yes" && D().getElementById("valuation-form").hidden === true &&
+        TITLES22.indexOf(svc22) !== -1,
+        "refused " + got22.join(",") + " (rules: " + expect22.join(",") + "), logged " +
+          vr.getAttribute("data-receipt") + ', service="' + svc22 + '" in ' + TITLES22.join(" / "));
+    }
+
+    /* --- B23/B24/B25 the contact form ----------------------------------- */
+    if (wanted("B23")) {
+      await settle("contact", "contact.html");
+      starOf("generalEnquiry", "cq");
+      var expect23 = expectedInvalid("generalEnquiry", "cq");
+      submit("contact-form");
+      await wait(50);
+      var got23 = flaggedNames("contact-form", "cq");
+      edit("cq-budget", "85,000,000");
+      await wait(40);
+      var budgetErr = fieldErr("cq-budget");
+      edit("cq-budget", "eighty five million");
+      await wait(40);
+      var badBudget = fieldErr("cq-budget");
+      record("B23", "contact refuses its own required set and reads a grouped budget as a number",
+        sameSet(got23, expect23) && budgetErr === "" && /must be a number/.test(badBudget),
+        "refused " + got23.length + " of " + expect23.length + ' grouped="' + budgetErr +
+          '" words="' + badBudget.slice(0, 34) + '"');
+    }
+
+    if (wanted("B24")) {
+      /* "Navigates on its own" has to mean the row loads the page before it
+         reads anything off it. This row used to read the service title from
+         whatever its neighbour left in the frame, so a run limited to B24
+         threw on an undefined window instead of grading itself. */
+      await settle("contact", "contact.html");
+      var SVC24 = WN().CRESTLINE.services[1].title;
+      await settle("prefill", "contact.html?service=" + encodeURIComponent(SVC24) + "&city=Port%20Harcourt");
+      var svc = D().getElementById("cq-service");
+      var ct = D().getElementById("cq-city");
+      var note = txt(D().getElementById("prefill-note"));
+      record("B24", "a deep link fills the desk and office, and the note names what it filled",
+        svc.value === SVC24 && ct.value === "Port Harcourt" && D().getElementById("prefill-note").hidden === false &&
+        note.indexOf(SVC24) !== -1 && /Port Harcourt/.test(note),
+        'service="' + svc.value + '" city="' + ct.value + '" note="' + note.slice(0, 46) + '"');
+    }
+
+    /* The register also links with a service the desk list does not carry. The
+       select must stay untouched and the note must not claim a fill happened. */
+    if (wanted("B30")) {
+      await settle("bogus", "contact.html?service=Relocation");
+      var svcB = D().getElementById("cq-service");
+      var noteB = D().getElementById("prefill-note");
+      record("B30", "a link naming a service nobody sells selects nothing and promises nothing",
+        svcB.value === "" && noteB.hidden === true && txt(noteB).indexOf("Relocation") === -1,
+        'service="' + svcB.value + '" hidden=' + noteB.hidden + ' note="' + txt(noteB).slice(0, 30) + '"');
+    }
+
+    if (wanted("B25")) {
+      await settle("contact", "contact.html");
+      var SVC25 = WN().CRESTLINE.services[3].title;
+      edit("cq-service", SVC25);
+      edit("cq-city", "Port Harcourt");
+      edit("cq-name", "Ngozi Eze");
+      edit("cq-phone", "0703 220 4411");
+      edit("cq-email", "ngozi.eze@example.com");
+      edit("cq-message", "We are relocating a family of four from Port Harcourt to Lagos in January and need two bedrooms near a school.");
+      tick("cq-consent");
+      submit("contact-form");
+      await wait(120);
+      var cr = D().getElementById("contact-receipt");
+      var crTxt = txt(cr);
+      var crMail = one('#contact-receipt a[href^="mailto:"]');
+      var crBody = crMail ? decodeURIComponent(crMail.href) : "";
+      record("B25", "a general enquiry is logged with the office and service it asked for",
+        /^CRS-E-\d{4}$/.test(cr.getAttribute("data-receipt") || "") &&
+        cr.getAttribute("data-persisted") === "yes" &&
+        crTxt.indexOf("passed to the " + SVC25 + " queue") !== -1 &&
+        /Office: Port Harcourt/.test(crBody) && crBody.indexOf("Service: " + SVC25) !== -1,
+        "ref=" + cr.getAttribute("data-receipt") + " persisted=" + cr.getAttribute("data-persisted") +
+          ' receipt="' + (crTxt.indexOf("passed to the") === -1 ? "no queue line" :
+            crTxt.slice(crTxt.indexOf("passed to the"), crTxt.indexOf("passed to the") + 44)) +
+          '" office in record=' + /Office: Port Harcourt/.test(crBody));
+    }
+
+    /* --- B26 brand facts from the record -------------------------------- */
+    if (wanted("B26")) {
+      await settle("about", "about.html");
+      var B = WN().CRESTLINE.brand;
+      var founded = txt(one("[data-brand=founded]"));
+      var hours = txt(one("[data-brand=hours]"));
+      var hq = txt(one("[data-brand=hq]"));
+      var offices = all("#about-offices .card").length;
+      var people = all("#about-people .person, #people .person").length;
+      var timeline = all("#about-timeline li").length;
+      record("B26", "brand facts on the page come from the record file, not from markup",
+        founded === String(B.founded) && hours === B.hours && hq === B.hq &&
+        offices === WN().CRESTLINE.offices.length && people >= WN().CRESTLINE.consultants.length &&
+        timeline > 0,
+        "founded=" + founded + " offices=" + offices + "/" + WN().CRESTLINE.offices.length +
+          " people=" + people + "/" + WN().CRESTLINE.consultants.length + " timeline=" + timeline);
+    }
+
+    /* --- B28 featured row + quick search hand-off ----------------------- */
+    if (wanted("B28")) {
+      await settle("home", "index.html");
+      var CAT28 = WN().CRESTLINE_CATALOGUE;
+      var d28 = CAT28.derived(WN().CRESTLINE.properties);
+      var feat = all("#featured-grid .pcard");
+      var featOk = feat.length === d28.featured && feat.length > 0;
+      edit("qs-q", "serviced");
+      var qp = D().getElementById("qs-purpose");
+      if (qp && qp.options.length > 1) { edit("qs-purpose", qp.options[1].value); }
+      submit("quicksearch");
+      for (var g = 0; g < 60; g++) {
+        if (WN().CRESTLINE_CATALOGUE && one("#results-grid")) { break; }
+        await wait(30);
+      }
+      await wait(80);
+      var landed = WN().CRESTLINE_CATALOGUE.applyFilters(WN().CRESTLINE.properties,
+        WN().CRESTLINE_CATALOGUE.parseQuery(WN().location.search)).length;
+      var shownCards = all("#results-grid .pcard").length;
+      record("B28", "the featured row equals the record, and the homepage search hands off to the register",
+        featOk && /properties\.html/.test(WN().location.href) && shownCards === landed && shownCards > 0,
+        "featured=" + feat.length + "/" + d28.featured + " landed on " + decodeURIComponent(WN().location.search).slice(0, 30) +
+          " with " + shownCards + " cards");
+    }
+
+    /* --- B29 the stars agree with the rules ------------------------------- */
+    if (wanted("B29")) {
+      var keys = ["propertyEnquiry", "generalEnquiry", "valuation"];
+      var have = keys.filter(function (k) { return stars[k]; });
+      if (have.length !== keys.length) {
+        skip("B29", "every asterisk is a rule and every rule has an asterisk",
+          "captured on " + (have.join(",") || "no form") + " — run B15, B22 and B23");
+      } else {
+        var drift = [];
+        keys.forEach(function (k) {
+          var s = stars[k];
+          s.marked.filter(function (x) { return s.enforced.indexOf(x) === -1; }).forEach(function (x) {
+            drift.push(k + "." + x + " is starred but nothing refuses an empty value");
+          });
+          s.enforced.filter(function (x) { return s.marked.indexOf(x) === -1; }).forEach(function (x) {
+            drift.push(k + "." + x + " is refused but not marked");
+          });
+        });
+        record("B29", "every asterisk is a rule and every rule has an asterisk", drift.length === 0,
+          drift.join(" ; ") || keys.map(function (k) { return k + ":" + stars[k].marked.length; }).join(" "));
+      }
+    }
+
+    finished = true;
+    render();
+  } catch (e) { fatal(e); }
+  })();
+})();
+</script>
+</body>
+</html>
