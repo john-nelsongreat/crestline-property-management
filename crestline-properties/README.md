@@ -157,7 +157,11 @@ panel with the reference, and state plainly that no inbox receives them.
 
 ## Testing and verified results
 
-At the committed bytes (2 December 2026):
+At the committed bytes, measured 5 December 2026 for the Node layer and the
+captures. The browser harness and the 23 mutation arms were last run on 2 December
+against code bytes that have not moved since: the 5 December commit replaces
+`docs/images/*.png` only, and no assertion reads those files — the frames are
+evidence *about* the pages, not an input to them.
 
 ```
 node tests/unit.js         38 assertions   38 PASS, 0 FAIL

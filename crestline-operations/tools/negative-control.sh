@@ -8,6 +8,7 @@
 # testing anything, and that is the finding.
 #
 #   tools/negative-control.sh preflight      # census every needle, run nothing
+#   tools/negative-control.sh selftest       # grade the completion guard itself
 #   tools/negative-control.sh                # run every arm
 #   tools/negative-control.sh x01-escape s01-floor
 #
@@ -19,6 +20,15 @@
 #             so is the cheap half of the table. Most unit arms still mutate
 #             product code; one inverts a predicate inside tests/unit.js itself,
 #             because a row that reports PASS either way is a caption, not a check.
+#
+# One browser arm carries `hang=True`, and it is a different claim rather than a
+# softer one. Its defect makes the page unreturnable: with the escaper off, the
+# markup the harness stores becomes a live element, and the dialog it runs keeps
+# headless Chrome from ever printing the document. The arm counts as killed only
+# when the unmutated baseline for the same bytes finished green and the mutated
+# pass printed both of verify.sh's timeout lines, and the log says in words that
+# no row verdict was involved. An arm without the flag still aborts on the same
+# output, which is what the guard was built for.
 #
 # Each browser arm carries its own width, and that is not decoration. The desk has
 # two opposite contracts here: below 760px the rail is off-canvas and opening it
@@ -156,12 +166,15 @@ ARMS = [
     ),
     dict(
         label="c13-persist", kind="browser", width="1440", file="assets/store.js",
-        needle="    try { storage.setItem(key, JSON.stringify(envelope(records))); return true; }",
-        new="    try { void key; return true; } /* arm: nothing is written, success is reported */",
+        needle="    if (!saveEnquiries(storage, state.records.concat([record]))) {",
+        new="    if (!saveEnquiries(storage, state.records)) { /* arm: the new record is never written */",
         expect=["C13"], subset="C03,C13",
-        proof="The save path still returns true, so every on-screen receipt is a lie. C06 "
-              "legitimately stays green — the in-memory state really did change — and only a "
-              "reload convicts it, which is why this row exists at all.",
+        proof="The desk answers with a reference it did not store, so the receipt, the "
+              "redirect and the reload all disagree. Narrow on purpose: the previous arm "
+              "here broke writeKey itself, which is also how the demo queue is first saved, "
+              "so every boot came back empty, C03 reddened for the wrong reason, and "
+              "hostilePass threw on records[0] at tests/check.html:1010 instead of finishing. "
+              "C03 still goes red beside C13 because the receipt and the store cannot both be true.",
     ),
     dict(
         label="c15-export", kind="browser", width="1440", file="assets/app.js",
@@ -197,10 +210,13 @@ ARMS = [
         label="x01-escape", kind="browser", width="1440", file="assets/ui.js",
         needle='    return String(value).replace(/[&<>"\']/g, function (c) { return ESC_MAP[c]; });',
         new="    return String(value); /* arm: the escaper stops escaping */",
-        expect=["X01"], subset="X01",
+        expect=["X01"], subset="X01", hang=True,
         proof="The single sink every record passes through on its way to innerHTML. X01 stores "
               "a record containing markup and requires the desk to print it as text, run nothing, "
-              "and still print it as text after a reload.",
+              "and still print it as text after a reload. With the escaper off, the stored "
+              "<svg onload=alert(1)> becomes a live element and its dialog stops headless Chrome "
+              "from ever printing the document, so this arm is graded by the wedge and x01u-escape "
+              "is the row-level kill of the same sink, at the node layer where nothing executes.",
     ),
 
     # --- graded by node, no browser ------------------------------------------
@@ -231,6 +247,17 @@ ARMS = [
               "validation failure, so the row must go red when told to accept it. If it stayed "
               "green, F12 would be a caption about validation rather than a check of it.",
     ),
+    dict(
+        label="x01u-escape", kind="unit", file="assets/ui.js",
+        needle='    return String(value).replace(/[&<>"\']/g, function (c) { return ESC_MAP[c]; });',
+        new="    return String(value); /* arm: the escaper stops escaping */",
+        expect=["V10"], subset=None,
+        proof="The same sink x01-escape breaks, graded where nothing can execute: unit.js renders "
+              "all seven views over a record whose every field is the markup payload, and V10 "
+              "requires the injected text to come back escaped in all of them. Added 2026-12-05 "
+              "because the browser arm can only ever wedge on the dialog it injects, and a run "
+              "that never returns must not be the only thing standing behind a security row.",
+    ),
 ]
 
 BROWSER_RE = re.compile(r"^([CLRXN]\d{2})\s+(PASS|FAIL|SKIP)")
@@ -260,7 +287,10 @@ def run(cmd):
     return (p.stdout or "") + (p.stderr or "")
 
 
-def harness_verdicts(width, subset):
+HANG = "the pass never returned"
+
+
+def harness_verdicts(width, subset, allow_hang=False):
     out = run(["bash", "tools/verify.sh", width, subset])
     # verify.sh prints the node layer first and each browser layer after a
     # "## browser" header, and the two layers reuse row ids (both define X01-X04).
@@ -302,6 +332,15 @@ def harness_verdicts(width, subset):
         if m:
             rows[m.group(1)] = m.group(2)
     if not rows:
+        # An arm may declare `hang`: its defect does not only fail a row, it makes the
+        # page unreturnable, and for the escaper that is the observation. Measured
+        # 2026-12-05 with four arms under the same flags headless Chrome runs under:
+        # `<svg onload=alert(1)>` dumped 0 bytes at the wall, the same element with
+        # `onload="window.__pwned=4"` dumped in 31s with the handler having run. Only
+        # an arm that asks for it may be graded this way, so `allow_hang` is off by
+        # default, and it still requires both lines below rather than any empty output.
+        if allow_hang and "RENDER TIMEOUT" in out and "NO VERDICT LINES (exit 124)" in out:
+            return HANG
         raise RuntimeError("no browser verdict lines parsed from verify.sh output"
                            " (node-layer rows are not accepted for a browser arm):\n"
                            + out[-1500:])
@@ -383,24 +422,48 @@ RESULT: PASS
     NO_MARKER = COMPLETE.replace("  FINISHED 1\n  C03", "  C03")
     NODE_ONLY_BAD = COMPLETE.replace("## node — tests/unit.js\n  SCORE 49/49\n  FINISHED 1",
                                      "## node — tests/unit.js\n  SCORE 49/49\n  FINISHED 0")
+    # What verify.sh prints when Chrome never returned: the browser section exists,
+    # carries no rows, and both of its timeout lines are on the stream.
+    WEDGE = """
+## node — tests/unit.js
+  SCORE 49/49
+  FINISHED 1
+  F01 PASS | a node row | measured=1
+
+## browser 1440 x 1000 (desktop)
+  RENDER TIMEOUT: chrome passed 300s wall clock without settling; this pass produced no verdicts
+  NO VERDICT LINES (exit 124)
+
+## summary
+  desktop (1440 x 1000): NO VERDICT LINES (exit 124)
+RESULT: FAIL
+"""
+    # Chrome died before printing anything at all, which is not a wedge: no timeout
+    # line, no rows. An arm that counted this as a hang would count a broken install
+    # as a killed defect.
+    SILENT = COMPLETE.split("## browser")[0] + "RESULT: FAIL\n"
     CASES = [
-        ("complete pass stays gradeable", COMPLETE, False),
-        ("pass cut short at FINISHED 0 is refused", CUT_SHORT, True),
-        ("pass with no completion marker is refused", NO_MARKER, True),
-        ("an unfinished node layer does not indict the browser pass", NODE_ONLY_BAD, False),
+        ("complete pass stays gradeable", COMPLETE, False, "rows"),
+        ("pass cut short at FINISHED 0 is refused", CUT_SHORT, False, "raise"),
+        ("pass with no completion marker is refused", NO_MARKER, False, "raise"),
+        ("an unfinished node layer does not indict the browser pass", NODE_ONLY_BAD, False, "rows"),
+        ("a wedged pass is refused unless the arm declares it", WEDGE, False, "raise"),
+        ("a wedged pass declared by the arm is a hang, not a verdict", WEDGE, True, "hang"),
+        ("an empty stream is not a hang even when the arm declares one", SILENT, True, "raise"),
     ]
     bad = 0
-    for name, text, should_raise in CASES:
+    for name, text, allow_hang, want in CASES:
         run = lambda cmd, _t=text: _t
         try:
-            got = harness_verdicts("1440", "C03,C08")
-            raised, detail = False, "%d rows" % len(got)
+            got = harness_verdicts("1440", "C03,C08", allow_hang)
+            outcome = "hang" if got is HANG else "rows"
+            detail = ("declared HANG" if outcome == "hang" else "%d rows" % len(got))
         except RuntimeError as e:
-            raised, detail = True, str(e).splitlines()[0][:96]
-        verdict = "OK" if raised == should_raise else "WRONG"
-        if raised != should_raise:
+            outcome, detail = "raise", str(e).splitlines()[0][:96]
+        verdict = "OK" if outcome == want else "WRONG"
+        if outcome != want:
             bad += 1
-        print("- %-52s %s (raised=%s) %s" % (name, verdict, raised, detail))
+        print("- %-58s %s (wanted=%s, got=%s) %s" % (name, verdict, want, outcome, detail))
     run = real_run
     print()
     print("RESULT: %s" % ("PASS" if bad == 0 else "FAIL (%d case(s) misgraded)" % bad))
@@ -503,6 +566,8 @@ touched = {}
 for a in selected:
     touched.setdefault(a["file"], digest(a["file"]))
 failed = 0
+by_verdict = 0
+by_wedge = 0
 for a in selected:
     path = os.path.join(HERE, a["file"])
     if a["file"] not in touched:
@@ -574,8 +639,8 @@ for a in selected:
     say("- mutation on disk: `%s` -> `%s`" % (clean_digest,
                                               hashlib.sha256(landed.encode("utf-8")).hexdigest()[:16]))
     try:
-        after = (harness_verdicts(a["width"], a["subset"]) if a["kind"] == "browser"
-                 else unit_verdicts())
+        after = (harness_verdicts(a["width"], a["subset"], bool(a.get("hang")))
+                 if a["kind"] == "browser" else unit_verdicts())
     except RuntimeError as e:
         say("- **ABORTED**: the mutated run was not graded.\n")
         say("```")
@@ -585,12 +650,32 @@ for a in selected:
         say()
         failed += 1
         continue
+    if after is HANG:
+        # The named rows never reported, so this is not a row-level red and is not
+        # written as one. The desk was handed a record whose text is live markup, the
+        # markup ran, and the dialog it raised kept Chrome from ever printing the
+        # document. The unmutated baseline for the same bytes and rows did finish, or
+        # the arm would have aborted above, so the wedge is the mutation's doing.
+        by_wedge += 1
+        say("- **KILLED BY THE WEDGE, not by a row verdict**: the mutated pass printed "
+            "no verdict lines and ran past Chrome's wall, because with the escaper off "
+            "the stored markup becomes a live element and its dialog blocks the dump.")
+        say("- unmutated rows for the same bytes: %s" % ", ".join(
+            "%s %s" % (r, before.get(r, "absent")) for r in a["expect"]))
+        say("- what it proves: %s" % a["proof"])
+        write(path, src)
+        say()
+        continue
     reds = []
+    killed = True
     for row in a["expect"]:
         was, now = before.get(row, "absent"), after.get(row, "absent")
         reds.append("%s: unmutated %s -> mutated %s" % (row, was, now))
         if now != "FAIL":
             failed += 1
+            killed = False
+    if killed:
+        by_verdict += 1
     collateral = sorted(k for k, v in after.items()
                         if v in ("FAIL", "SKIP") and k not in a["expect"])
     say("- `%s`: `%s`" % (a["file"], a["needle"][:86] + ("..." if len(a["needle"]) > 86 else "")))
@@ -611,7 +696,9 @@ for f, d in touched.items():
         failed += 1
 
 say()
-say("%d arms run, %d problems." % (len(selected), failed))
+say("%d arms run, %d problems: %d arms turned their named row(s) FAIL, %d arms were "
+    "killed by the mutated pass wedging rather than by a verdict."
+    % (len(selected), failed, by_verdict, by_wedge))
 say("RESULT: " + ("PASS - every assertion turned red under the defect it names"
                   if failed == 0 else "FAIL - an assertion, a needle, or a restore is wrong"))
 LOGFH.close()

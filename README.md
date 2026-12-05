@@ -12,7 +12,7 @@ and share the handful of files that make them the same business.
 | Folder | What it is | Stack | Verification |
 | --- | --- | --- | --- |
 | [`crestline-properties/`](crestline-properties/) | Six-page public site: register, search and filtering, listing detail with derived figures, services with fee bases, practice, enquiry capture | Static HTML + vanilla JS + generated SVG | 38 Node assertions, 37 browser rows at 1440 and 390, 23 mutation arms |
-| [`crestline-operations/`](crestline-operations/) | The desk: dashboard, enquiry queue with facets, one-enquiry record with notes and status, register and listing edit, reports | One `index.html`, hash routes, vanilla JS, `localStorage` | 49 Node rows, 34 desktop rows plus 7 tablet and 7 mobile, 16 mutation arms, a cross-process persistence probe |
+| [`crestline-operations/`](crestline-operations/) | The desk: dashboard, enquiry queue with facets, one-enquiry record with notes and status, register and listing edit, reports | One `index.html`, hash routes, vanilla JS, `localStorage` | 49 Node rows, 34 desktop rows plus 7 tablet and 7 mobile, 17 mutation arms, a cross-process persistence probe |
 
 Neither has a build step, a package manager, or a network call.
 

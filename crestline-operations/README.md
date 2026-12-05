@@ -180,7 +180,7 @@ browser* because that is the true scope of the data.
 
 ## Testing and verified results
 
-At the committed bytes (2 December 2026):
+At the committed bytes (5 December 2026):
 
 ```
 node tests/unit.js         49 rows       49 PASS, 0 FAIL
@@ -188,7 +188,8 @@ tools/verify.sh            desktop 1440  34 rows, 34 PASS
                            tablet   768   7 rows,  7 PASS
                            mobile   390   7 rows,  7 PASS
                            RESULT: PASS
-tools/negative-control.sh  16 arms       each named row turns FAIL, file restored
+tools/negative-control.sh  17 arms       16 named rows turn FAIL, 1 graded by the wedge
+                           selftest      7 cases       the completion guard itself goes red
 tools/persist-probe.sh     9 checks      RESULT: PASS
 tools/brand-check.sh       the shared brand layer is byte-identical to the site's
 tools/shots.sh             13 specs      every frame from two byte-identical captures
@@ -397,18 +398,35 @@ A suite that has never been seen red is a list of claims.
 assertion to turn FAIL:
 
 ```
-tools/negative-control.sh preflight   # 16 arms: every needle must match exactly once
+tools/negative-control.sh preflight   # 17 arms: every needle must match exactly once
 tools/negative-control.sh             # run them, restore every file, verify the digests
 tools/negative-control.sh x01-escape  # one arm
+tools/negative-control.sh selftest    # grade the completion guard on recorded output
 ```
 
 Thirteen arms insert a defect into shipped code and re-run the rows that are
 supposed to notice — the boot call, the table scroller, the drawer guard, the queue
 note, one filter predicate, the status cell, the activity write, the Cancel branch,
 the store write, the export's input set, the reset refusal, one invented chart count,
-the escaper. Three are graded by Node and need no browser. One of those three does
-something different: `f12-invert` inverts a predicate *inside `tests/unit.js`* and
-requires the row to disagree, which is the only way to tell a check from a caption.
+the escaper. Four are graded by Node and need no browser. Two of those four do
+something different from the rest: `f12-invert` inverts a predicate *inside
+`tests/unit.js`* and requires the row to disagree, which is the only way to tell a
+check from a caption, and `x01u-escape` breaks the same escaper as `x01-escape` from
+the unit layer.
+
+`x01u-escape` exists because of what `x01-escape` turned out to be unable to do. With
+the escaper off, the stored markup becomes a live element, its `onload` fires an
+`alert()`, and a blocking dialog stops `--dump-dom` from ever printing: the mutated
+pass returns no verdict lines at all, on either side of the comparison. That is not a
+row turning red, and pretending otherwise would let an arm that cannot be graded sit
+in a green column. So the arm declares `hang=True`, and the grader accepts the wedge
+only when *both* Chrome timeout markers are in the output — `RENDER TIMEOUT` and `NO
+VERDICT LINES (exit 124)` — and only for an arm whose unmutated baseline came back
+green first, which every browser arm runs by construction. `selftest` feeds the
+grader recorded output instead of Chrome and checks the shapes it can meet: a
+complete pass stays gradeable and an unfinished Node layer does not indict the
+browser pass, while a stream cut at `FINISHED 0`, a stream with no completion marker,
+an undeclared wedge, and an empty stream that claims to be one are each refused.
 
 Each arm also runs its subset against the unmutated tree first, so a red is
 attributed to the mutation instead of assumed, and the mutated file has to come back
@@ -453,6 +471,16 @@ is as catchable as one in the product.
 - Both **X** prefixes in this project are overloaded on purpose — unit X01–X06 is
   export hygiene and harness integrity, browser X01–X04 is injection and unreadable
   storage. `docs/desk-contract.md` and every arm name the suite it belongs to.
+- The browser harness takes its subject out of the seeded store before it asks
+  whether the store is worth reading: `hostilePass` resolves `st.records[0].ref` at
+  `tests/check.html:1010`, ahead of any `wanted()` guard. Break the write path
+  *wholesale* and that line throws before either row's own assertion has run; the
+  driver's fatal catch then prints `C03 FAIL` and `C13 FAIL` under `SCORE 0/2,
+  FINISHED 0` (`evidence/verify-2026-12-05T195659Z.md`). Those reds look like verdicts
+  and are not — they are the crash talking, and they convict C03 as well. The
+  `c13-persist` arm therefore drops only the new record and leaves the seed intact, so
+  the row goes red from its own comparison. A future edit that empties the store will
+  show up in that shape: a harness error line, not a clean pair of reds.
 
 ---
 
@@ -461,4 +489,6 @@ is as catchable as one in the product.
 - [`docs/case-study.md`](docs/case-study.md) — the brief, the decisions, the three verification layers, the limits.
 - [`docs/desk-contract.md`](docs/desk-contract.md) — storage keys, mutations, the activity log, reset rules, figures, export, and what the desk explicitly does not provide.
 - [`docs/images/`](docs/images/) — the captures embedded above, produced by `tools/shots.sh`.
+  Re-shot 5 December 2026 from the tree they describe; the *Desk clock* printed in each
+  frame is the instant of capture, not the date of the code.
 - [Crestline Properties, the public site of the same ecosystem](../crestline-properties/README.md).
