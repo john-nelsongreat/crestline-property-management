@@ -57,6 +57,18 @@ in this repository. Against the hosted copy the same row needs `?site=../`. The 
 copy serves no tests at all, so nothing here depends on that distinction; it is written
 down because "the same suite passes there" would be a claim this machine has not made.
 
+Two things about the hosting are stated rather than left implied. First, the published
+content lives on a second branch, `gh-pages`: GitHub Pages is configured to publish from a
+branch for this repository (`gh api repos/john-nelsongreat/crestline-property-management/pages`
+answers `build_type: legacy`, `source.branch: gh-pages`, `status: built`), so `main` is the
+source of truth and `gh-pages` is a build product of `tools/stage-pages.sh`, rebuilt by
+plumbing (`hash-object`, `update-index`, `write-tree`, `commit-tree`) without ever
+checking a different tree out over a working copy. Second, the response headers belong
+to Pages, not to this repository: what a visitor gets is `Strict-Transport-Security`
+and `Cache-Control: max-age=600` and nothing else - no content-security policy, no
+`X-Frame-Options`, no `X-Content-Type-Options` - measured on the served page 2026-12-05.
+A branch publish cannot add them, so the gap is recorded here rather than claimed away.
+
 ---
 
 ## The same business, two surfaces
