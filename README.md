@@ -149,6 +149,17 @@ crestline-properties/     six pages · assets/ (crestline.css, site.css, catalog
 crestline-operations/     index.html · assets/ (crestline.css, app.css, store, metrics, forms,
                           ui, views, app) · data/ (properties.js, seed.js)
                           docs/ (desk-contract.md, case-study.md, images/) · tests/ · tools/
+tools/                    stage-pages.sh (assembles the hosted copy: the site at /, the desk at
+                          operations/) · page-census.py (refuses a copy with an unresolvable
+                          reference, a CR in a text file, or a telephone-shaped token outside
+                          the placeholder family)
+```
+
+The hosted copy is built, not hand-copied, and it is censused before it is published:
+
+```
+bash tools/stage-pages.sh            # tmp/pages-dist, then the census over it, exit 0 to publish
+python tools/page-census.py <copy>   # the same check against any other directory
 ```
 
 Regenerating the shared assets is a site-side command, run from

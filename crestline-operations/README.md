@@ -210,9 +210,13 @@ painting zeros.
 There is no server here, and the application does not pretend otherwise. It does
 not claim authentication, roles, cloud sync or a multi-user session; the rail says
 *this browser*, and every figure states the population it was computed from. The
-business is fictional and says so once, in the rail footer, as *Independent
-project*. It invents no client, registration number, testimonial, revenue or
-deployment.
+business is fictional and the desk says so in its own footer, under the work area:
+*the company it models, its listings and its contact numbers are fictional, and this
+desk is not a deployed service*. Every telephone number in its seed records is in the
+`0800 000 00xx` placeholder family, so a visitor reading a demo contact cannot dial a
+stranger; the repository's `tools/page-census.py` refuses a published copy where a
+telephone-shaped token falls outside that family. It invents no client, registration
+number, testimonial, revenue or deployment.
 
 ---
 

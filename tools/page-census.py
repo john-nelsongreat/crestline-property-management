@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Crestline — census the hosted copy for references that point nowhere.
+
+tools/stage-pages.sh assembles the two applications into one directory tree, and a
+demo that loads a white page because one path moved is worse than no demo. This
+walks every HTML, CSS and JS file in the copy and resolves each local reference it
+can see against the files that are actually there.
+
+Two limits, stated rather than hidden. Paths a script builds at runtime -- the
+listing drawings, which site.js composes from a record reference -- are not
+textually present in any file, so this census cannot see them; tools/verify.sh
+grades those in a real browser. And the census follows references, not redirects,
+so a URL that works only after a hop is reported as missing.
+
+A reference inside HTML or CSS must resolve against that file's own directory,
+because that is what a browser does. A reference inside a script is resolved
+against whichever page runs it, so a script's URLs are checked against the
+script's directory and every directory above it up to the copy root. The
+difference is not pedantry: 25 of the references in the shipped scripts are
+page-relative strings such as "properties.html?ref=CRS-L-101", and grading those
+as though they sat next to the script reports a broken site that loads fine.
+
+    python tools/page-census.py <dist-directory>
+
+Exit 0 with no missing reference, 1 with at least one, 2 on a usage error.
+"""
+
+import hashlib
+import io
+import os
+import re
+import sys
+
+REF = re.compile(
+    r"""(?:href|src)\s*=\s*["']([^"'#?\s]+\.(?:html?|css|js|json|svg|png|jpg|jpeg|gif|webp|ico|woff2?))(?:[?#][^"']*)?["']"""
+    r"""|url\(\s*["']?([^"')]+\.(?:svg|png|jpg|jpeg|gif|webp|css|woff2?))["']?\s*\)"""
+    r"""|fetch\(\s*["']([^"']+\.(?:js|json|css))["']""",
+    re.I,
+)
+REMOTE = re.compile(r"""^(https?:)?//|^data:|^mailto:|^tel:|^javascript:|^#""", re.I)
+PHONE = re.compile(r"""(?<!\d)(?:\+234 ?|0)[789]\d{2}[ -]?\d{3}[ -]?\d{3,4}(?!\d)""")
+PLACEHOLDER = re.compile(r"""^(?:\+234 ?|0)800 ?000 ?00\d{2}$""")
+
+
+def h16(path):
+    with io.open(path, "rb") as fh:
+        return hashlib.sha256(fh.read()).hexdigest()[:16]
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.stderr.write(__doc__.strip().splitlines()[-1] + "\n")
+        return 2
+    root = os.path.abspath(sys.argv[1])
+    if not os.path.isdir(root):
+        sys.stderr.write("not a directory: %s\n" % root)
+        return 2
+
+    files, checked, missing, cr, old = [], 0, [], 0, 0
+    for dirpath, _dirs, names in os.walk(root):
+        for n in sorted(names):
+            files.append(os.path.join(dirpath, n))
+
+    html = [p for p in files if p.endswith(".html")]
+    for p in sorted(files):
+        if not p.endswith((".html", ".css", ".js", ".json", ".svg")):
+            continue
+        with io.open(p, encoding="utf-8", errors="replace", newline="") as fh:
+            text = fh.read()
+        cr += text.count("\r")
+        rel = os.path.relpath(p, root).replace("\\", "/")
+        for m in REF.finditer(text):
+            ref = next(g for g in m.groups() if g)
+            if REMOTE.match(ref):
+                continue
+            if p.endswith((".html", ".css")):
+                # A browser resolves these against the document or stylesheet that
+                # carries them, which is the file being read.
+                bases = [os.path.dirname(p)]
+            else:
+                # A URL written inside a script is resolved by the browser against
+                # the page that runs it, not the script's own directory, so every
+                # directory from the script up to the copy root is a legal base.
+                bases, d = [os.path.dirname(p)], os.path.dirname(p)
+                while os.path.abspath(d) != root:
+                    d = os.path.dirname(d)
+                    bases.append(d)
+            checked += 1
+            if not any(os.path.exists(os.path.normpath(os.path.join(b, ref.lstrip("/")))) for b in bases):
+                missing.append("%s -> %s" % (rel, ref))
+
+    # The number the site must not carry. Not a list of the two values that were
+    # already removed, because a value list only ever catches the values the author
+    # thought of: the rule is that every telephone-shaped token in a shipped file
+    # must be in the 0800-000-00xx placeholder family this project writes for its
+    # fictional lines, and anything else is a number a visitor could dial.
+    for p in files:
+        if not p.endswith((".html", ".js", ".json")):
+            continue
+        with io.open(p, encoding="utf-8", errors="replace") as fh:
+            body = fh.read()
+        hits = []
+        for m in PHONE.finditer(body):
+            token = m.group(0)
+            digits = re.sub(r"\D", "", token)
+            if not 10 <= len(digits) <= 13:
+                continue
+            if not digits.startswith(("234", "0")):
+                continue
+            if PLACEHOLDER.match(token):
+                continue
+            hits.append(token)
+        if hits:
+            rel = os.path.relpath(p, root).replace("\\", "/")
+            old += len(hits)
+            for t in hits:
+                print("  OLD NUMBER %s | %s" % (rel, t))
+
+    print("files in the copy: %d" % len(files))
+    print("local references resolved: %d" % checked)
+    print("missing references: %d" % len(missing))
+    for m in missing:
+        print("  MISSING " + m)
+    print("CR bytes in text files: %d" % cr)
+    print("telephone-shaped tokens outside the placeholder family: %d" % old)
+    print("pages:")
+    for p in sorted(html):
+        print("  %-26s %7d B  sha256=%s" % (os.path.relpath(p, root).replace("\\", "/"),
+                                            os.path.getsize(p), h16(p)))
+    ok = not missing and cr == 0 and old == 0
+    print("RESULT: %s" % ("PASS" if ok else "FAIL"))
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

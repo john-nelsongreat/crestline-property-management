@@ -34,7 +34,7 @@ var RECORD = {
       "city": "Port Harcourt",
       "role": "South-South branch",
       "address": "11 Aba Road, GRA Phase 2",
-      "phone": "+234 806 220 4415",
+      "phone": "+234 800 000 0030",
       "areaCount": 2,
       "x": 108,
       "y": 158
@@ -70,7 +70,7 @@ var RECORD = {
       "name": "Ime Sikene",
       "role": "Manager, South-South branch",
       "city": "Port Harcourt",
-      "phone": "+234 806 220 4415",
+      "phone": "+234 800 000 0030",
       "ext": "411"
     },
     {

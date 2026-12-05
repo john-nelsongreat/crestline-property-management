@@ -36,7 +36,7 @@ var CRESTLINE_OPS_SEED = (function () {
      the text does: "called and verified" before "viewing held for Saturday". */
   var AUTHORED = [
     {
-      ref: "CRS-L-102", name: "Amaka Nwosu", phone: "0802 331 9087",
+      ref: "CRS-L-102", name: "Amaka Nwosu", phone: "0800 000 0011",
       email: "amaka.nwosu@example.com", city: "Lagos",
       service: "Lettings and tenant care", intent: "Book a viewing",
       budget: 28000000, days: 6, status: "Viewing booked",
@@ -48,7 +48,7 @@ var CRESTLINE_OPS_SEED = (function () {
       ]
     },
     {
-      ref: "CRS-L-103", name: "Chidi Eze", phone: "0813 220 7741",
+      ref: "CRS-L-103", name: "Chidi Eze", phone: "0800 000 0012",
       email: "chidi.eze@example.com", city: "Lagos",
       service: "Lettings and tenant care", intent: "Ask about the price",
       budget: 4500000, days: 2, status: "Contacted",
@@ -59,7 +59,7 @@ var CRESTLINE_OPS_SEED = (function () {
       ]
     },
     {
-      ref: "CRS-L-105", name: "Folake Adeyemi", phone: "0703 662 1180",
+      ref: "CRS-L-105", name: "Folake Adeyemi", phone: "0800 000 0013",
       email: "folake.adeyemi@example.com", city: "Lagos",
       service: "Lettings and tenant care", intent: "Book a viewing",
       budget: 30000000, days: 11, status: "Contacted",
@@ -70,7 +70,7 @@ var CRESTLINE_OPS_SEED = (function () {
       ]
     },
     {
-      ref: "CRS-L-108", name: "Tunde Oyelaran", phone: "0902 448 3016",
+      ref: "CRS-L-108", name: "Tunde Oyelaran", phone: "0800 000 0014",
       email: null, city: "Lagos",
       service: "Property management", intent: "Something else",
       budget: 6800000, days: 19, status: "Withdrawn",
@@ -81,7 +81,7 @@ var CRESTLINE_OPS_SEED = (function () {
       ]
     },
     {
-      ref: "CRS-L-109", name: "Zainab Yusuf", phone: "0806 771 2245",
+      ref: "CRS-L-109", name: "Zainab Yusuf", phone: "0800 000 0015",
       email: "zainab.yusuf@example.com", city: "Lagos",
       service: "Shortlet and stay", intent: "Ask about the price",
       budget: 185000, days: 0, status: "New",
@@ -90,7 +90,7 @@ var CRESTLINE_OPS_SEED = (function () {
       notes: []
     },
     {
-      ref: "CRS-L-110", name: "Emeka Obi", phone: "0803 990 4412",
+      ref: "CRS-L-110", name: "Emeka Obi", phone: "0800 000 0016",
       email: "emeka.obi@example.com", city: "Lagos",
       service: "Shortlet and stay", intent: "Book a viewing",
       budget: 400000, days: 3, status: "Resolved",
@@ -102,7 +102,7 @@ var CRESTLINE_OPS_SEED = (function () {
       ]
     },
     {
-      ref: "CRS-L-101", name: "Ibrahim Sule", phone: "0705 118 6620",
+      ref: "CRS-L-101", name: "Ibrahim Sule", phone: "0800 000 0017",
       email: "ibrahim.sule@example.com", city: "Lagos",
       service: "Sales and acquisitions", intent: "Ask about title and documents",
       budget: 360000000, days: 8, status: "Contacted",
@@ -113,7 +113,7 @@ var CRESTLINE_OPS_SEED = (function () {
       ]
     },
     {
-      ref: "CRS-L-104", name: "Ngozi Eze", phone: "0815 220 4477",
+      ref: "CRS-L-104", name: "Ngozi Eze", phone: "0800 000 0018",
       email: "ngozi.eze@example.com", city: "Lagos",
       service: "Sales and acquisitions", intent: "Ask about the price",
       budget: 25000000, days: 4, status: "New",
@@ -122,7 +122,7 @@ var CRESTLINE_OPS_SEED = (function () {
       notes: []
     },
     {
-      ref: "CRS-L-107", name: "Kelechi Umeh", phone: "0706 330 8814",
+      ref: "CRS-L-107", name: "Kelechi Umeh", phone: "0800 000 0019",
       email: "kelechi.umeh@example.com", city: "Lagos",
       service: "Valuation and advisory", intent: "Ask about the price",
       budget: 95000000, days: 13, status: "Resolved",
@@ -134,7 +134,7 @@ var CRESTLINE_OPS_SEED = (function () {
       ]
     },
     {
-      ref: "CRS-A-202", name: "Aisha Bello", phone: "0903 774 2260",
+      ref: "CRS-A-202", name: "Aisha Bello", phone: "0800 000 0020",
       email: "aisha.bello@example.com", city: "Abuja",
       service: "Lettings and tenant care", intent: "Book a viewing",
       budget: 18000000, days: 1, status: "New",
@@ -143,7 +143,7 @@ var CRESTLINE_OPS_SEED = (function () {
       notes: []
     },
     {
-      ref: "CRS-A-204", name: "Segun Adeleke", phone: "0802 660 1129",
+      ref: "CRS-A-204", name: "Segun Adeleke", phone: "0800 000 0021",
       email: "segun.adeleke@example.com", city: "Abuja",
       service: "Lettings and tenant care", intent: "Ask about the price",
       budget: 50000000, days: 9, status: "Viewing booked",
@@ -155,7 +155,7 @@ var CRESTLINE_OPS_SEED = (function () {
       ]
     },
     {
-      ref: "CRS-A-201", name: "Grace Okonkwo", phone: "0816 447 2208",
+      ref: "CRS-A-201", name: "Grace Okonkwo", phone: "0800 000 0022",
       email: "grace.okonkwo@example.com", city: "Abuja",
       service: "Sales and acquisitions", intent: "Ask about title and documents",
       budget: 400000000, days: 16, status: "Contacted",
@@ -166,7 +166,7 @@ var CRESTLINE_OPS_SEED = (function () {
       ]
     },
     {
-      ref: "CRS-P-302", name: "Musa Danjuma", phone: "0703 889 4410",
+      ref: "CRS-P-302", name: "Musa Danjuma", phone: "0800 000 0023",
       email: "musa.danjuma@example.com", city: "Port Harcourt",
       service: "Lettings and tenant care", intent: "Book a viewing",
       budget: 6500000, days: 5, status: "Viewing booked",
@@ -177,7 +177,7 @@ var CRESTLINE_OPS_SEED = (function () {
       ]
     },
     {
-      ref: "CRS-P-301", name: "Halima Arabi", phone: "0809 226 7734",
+      ref: "CRS-P-301", name: "Halima Arabi", phone: "0800 000 0024",
       email: "halima.arabi@example.com", city: "Port Harcourt",
       service: "Sales and acquisitions", intent: "Something else",
       budget: 200000000, days: 21, status: "Resolved",

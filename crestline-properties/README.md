@@ -173,11 +173,14 @@ actually runs. `tests/unit.js` requires the same `data/`, `assets/catalogue.js`,
 that passes a test is the filter that ships rather than a re-implementation of it.
 
 The business is fictional and all six pages say so in the footer: *the company, its
-listings, its consultants, its addresses and its contact numbers are fictional*. The
-phone numbers were written for the project rather than adopted from a published
-business line, and the mail domain uses the `.example` TLD that RFC 6761 reserves for
-documents. It does not invent a client relationship, a registration number,
-testimonials, revenue or a deployment.
+listings, its consultants, its addresses and its contact numbers are fictional*. Every
+telephone number in a shipped file is in the `+234 800 000 00xx` / `0800 000 00xx`
+placeholder family rather than a line somebody might actually be dialling; the mail domain
+uses the `.example` TLD that RFC 6761 reserves for documents; and the repository's
+`tools/page-census.py`, which `tools/stage-pages.sh` runs over the copy before anything is
+published, refuses a copy where a telephone-shaped token falls outside that family. It does
+not invent a client relationship, a registration number, testimonials, revenue or a
+deployment.
 
 ---
 
