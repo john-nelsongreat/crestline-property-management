@@ -59,8 +59,9 @@ import time
 
 HERE = sys.argv[1]
 argv = sys.argv[2:]
-MODE = "preflight" if argv and argv[0] == "preflight" else "arms"
-ONLY = [a for a in argv if a != "preflight"]
+MODE = ("preflight" if argv and argv[0] == "preflight"
+        else "selftest" if argv and argv[0] == "selftest" else "arms")
+ONLY = [a for a in argv if a not in ("preflight", "selftest")]
 
 HEIGHTS = {"390": "844", "768": "1024", "1440": "1000"}
 
@@ -234,6 +235,9 @@ ARMS = [
 
 BROWSER_RE = re.compile(r"^([CLRXN]\d{2})\s+(PASS|FAIL|SKIP)")
 UNIT_RE = re.compile(r"^([FSVMX]\d{2})\s+(PASS|FAIL|SKIP)")
+# The harness prints its own completion flag, and verify.sh counts a pass without
+# it as not green. This tool has to read the same thing: see harness_verdicts.
+FIN_RE = re.compile(r"^FINISHED (\S+)$")
 
 
 def read(path):
@@ -276,21 +280,48 @@ def harness_verdicts(width, subset):
     lines = out.splitlines()
     rows = {}
     in_browser = False
+    label = ""
+    sections = []
+    finished = {}
     for line in lines:
         if line.startswith("## browser"):
             in_browser = True
+            label = line.strip()
+            sections.append(label)
             continue
         if line.startswith("## ") and in_browser:
             in_browser = False
         if not in_browser:
             continue
-        m = BROWSER_RE.match(line.strip())
+        s = line.strip()
+        m = FIN_RE.match(s)
+        if m:
+            finished.setdefault(label, []).append(m.group(1))
+            continue
+        m = BROWSER_RE.match(s)
         if m:
             rows[m.group(1)] = m.group(2)
     if not rows:
         raise RuntimeError("no browser verdict lines parsed from verify.sh output"
                            " (node-layer rows are not accepted for a browser arm):\n"
                            + out[-1500:])
+    # Every browser pass must declare itself finished. A pass that ran out of
+    # Chrome's virtual-time budget hands verify.sh a DOM captured mid-flight: the
+    # rows recorded before the cut are real verdicts, the rows after it simply do
+    # not exist, and the whole pass is graded from a render of a half-driven desk.
+    # Measured 2026-12-05 on c08-cancel, where the mutated full pass printed 27 of
+    # the 34 desktop rows with FINISHED 0 and reported the arm PASS -> PASS. The
+    # same bytes graded C08 FAIL in a two-row pass, so the inert-looking arm was
+    # an ungraded pass wearing a green row. Grade the completion flag, never the
+    # rows alone.
+    incomplete = [sec for sec in sections if finished.get(sec) != ["1"]]
+    if incomplete:
+        raise RuntimeError("a browser pass did not finish, so this arm is NOT GRADED (not "
+                           "passed, not failed): " + "; ".join(
+                               "%s -> FINISHED %s" % (sec, ",".join(finished.get(sec) or ["absent"]))
+                               for sec in incomplete)
+                           + ". Rows parsed before the cut: %d. A pass that does not finish is "
+                             "a truncation: re-run it alone, do not raise the ceiling." % len(rows))
     return rows
 
 
@@ -315,6 +346,65 @@ def baseline(a):
         BASE[key] = (harness_verdicts(a["width"], a["subset"])
                      if a["kind"] == "browser" else unit_verdicts())
     return BASE[key]
+
+
+# --- selftest ----------------------------------------------------------------
+# The completion guard in harness_verdicts is the only thing standing between a
+# truncated Chrome render and a green-looking arm, so it is tested the same way as
+# the rows it protects: the guard has to stay quiet on a pass that finished and it
+# has to fire on a pass that did not. Written as a mode because a check that can
+# only be run by hand after a failure is a check that will not be run.
+if MODE == "selftest":
+    print("# Crestline Operations — negative-control selftest")
+    print()
+    print("Feeds harness_verdicts recorded verify.sh output instead of Chrome, so this")
+    print("costs nothing and can run while a real pass is in flight.")
+    print()
+    real_run = run
+    COMPLETE = """
+## node — tests/unit.js
+  SCORE 49/49
+  FINISHED 1
+  F01 PASS | a node row | measured=1
+  -> SCORE 49/49, FINISHED 1, 49 rows, 0 not passing
+
+## browser 1440 x 1000 (desktop)
+  SCORE 2/2
+  FINISHED 1
+  C03 PASS | stored | ref=CRS-E-1056
+  C08 PASS | kept on cancel | afterCancel=true
+  -> SCORE 2/2, FINISHED 1, 2 rows, 0 not passing
+
+## summary
+  desktop (1440 x 1000): SCORE 2/2 rows=2 not-passing=0
+RESULT: PASS
+"""
+    CUT_SHORT = COMPLETE.replace("  FINISHED 1\n  C03", "  FINISHED 0\n  C03")
+    NO_MARKER = COMPLETE.replace("  FINISHED 1\n  C03", "  C03")
+    NODE_ONLY_BAD = COMPLETE.replace("## node — tests/unit.js\n  SCORE 49/49\n  FINISHED 1",
+                                     "## node — tests/unit.js\n  SCORE 49/49\n  FINISHED 0")
+    CASES = [
+        ("complete pass stays gradeable", COMPLETE, False),
+        ("pass cut short at FINISHED 0 is refused", CUT_SHORT, True),
+        ("pass with no completion marker is refused", NO_MARKER, True),
+        ("an unfinished node layer does not indict the browser pass", NODE_ONLY_BAD, False),
+    ]
+    bad = 0
+    for name, text, should_raise in CASES:
+        run = lambda cmd, _t=text: _t
+        try:
+            got = harness_verdicts("1440", "C03,C08")
+            raised, detail = False, "%d rows" % len(got)
+        except RuntimeError as e:
+            raised, detail = True, str(e).splitlines()[0][:96]
+        verdict = "OK" if raised == should_raise else "WRONG"
+        if raised != should_raise:
+            bad += 1
+        print("- %-52s %s (raised=%s) %s" % (name, verdict, raised, detail))
+    run = real_run
+    print()
+    print("RESULT: %s" % ("PASS" if bad == 0 else "FAIL (%d case(s) misgraded)" % bad))
+    sys.exit(0 if bad == 0 else 1)
 
 
 # --- preflight ---------------------------------------------------------------
@@ -441,7 +531,7 @@ for a in selected:
     try:
         before = baseline(a)
     except RuntimeError as e:
-        say("- **ABORTED**: the unmutated run produced no verdicts.\n")
+        say("- **ABORTED**: the unmutated run was not graded.\n")
         say("```")
         say(str(e))
         say("```")
@@ -456,10 +546,24 @@ for a in selected:
     # 2026-12-02 on c08-cancel: the same mutation applied by hand and verified by
     # digest turned C08 red (afterCancel=false), while this runner's mutated pass
     # reproduced the unmutated measurements byte for byte, so the runner's own
-    # write was the suspect and not the row.
+    # write was the suspect and not the row. It was neither. Measured again the
+    # same day with the digest check in place: the write landed (b39ffd0f4d099cb3),
+    # and the pass that graded it had printed 27 of the 34 desktop rows with
+    # FINISHED 0 - Chrome's budget expired mid-driver, so C08's green was read off
+    # a desk that had not been driven to the point the row cares about. The
+    # identical bytes graded C08 FAIL in a two-row pass. Hence the completion
+    # guard in harness_verdicts: an ungraded pass is reported as ungraded.
     landed = read(path)
-    if landed == src or a["needle"] in landed or a["new"] not in landed:
-        say("- **ABORTED**: the mutation did not land on disk. File `%s` is "
+    # Compare against the exact post-image, not against the needle's absence. An
+    # augmenting arm -- one whose replacement keeps the line and adds to it, which is
+    # what c16-chart does to the tally -- contains its own needle, so a needle-absence
+    # test reports a write that landed as a write that never happened. Measured
+    # 2026-12-05 on c16-chart: metrics.js was mutated on disk, and the arm aborted
+    # saying "needle still present: True, replacement present: True", which is only
+    # possible if the mutation is there.
+    expected = src.replace(a["needle"], a["new"], 1)
+    if landed == src or landed != expected:
+        say("- **ABORTED**: the mutation did not land as intended. File `%s` is "
             "%s, needle still present: %s, replacement present: %s."
             % (a["file"], digest(a["file"]), a["needle"] in landed,
                a["new"] in landed))
@@ -473,7 +577,7 @@ for a in selected:
         after = (harness_verdicts(a["width"], a["subset"]) if a["kind"] == "browser"
                  else unit_verdicts())
     except RuntimeError as e:
-        say("- **ABORTED**: the mutated run produced no verdicts.\n")
+        say("- **ABORTED**: the mutated run was not graded.\n")
         say("```")
         say(str(e))
         say("```")

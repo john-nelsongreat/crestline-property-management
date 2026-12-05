@@ -717,6 +717,17 @@
         await settle();
         var kept = WN().CRESTLINE_OPS_APP.state().records.some(function (r) { return r.ref === created.ref; });
         var toastMid = txt(one('.toast'));
+        /* Part of the verdict since 2026-12-05: which of the three ways a
+           Cancel can look inert actually happened. The dialog element is re-read
+           because a click that never reached the button leaves the box open, and
+           that reads exactly like a refusal from the record list alone. The
+           predicate did not use to include this: it was added on 2026-12-05, after
+           the c08-cancel mutation was seen to leave the box open and still be
+           graded green, because a mutation that fails to make a row red says
+           nothing about the row. */
+        var dlgMid = one('#desk-dialog');
+        var stillOpen = !!(dlgMid && (dlgMid.open ||
+          WN().getComputedStyle(dlgMid).display !== 'none'));
         click('[data-action="ask-delete-enquiry"]');
         await dialogOpen();
         clickNode(one('#desk-dialog [data-action="dialog-confirm"]'));
@@ -726,9 +737,11 @@
         var hash = D().location.hash;
         var toast = txt(one('.toast'));
         record('C08', 'deleting asks first, keeps the record on Cancel, drops it on the confirm and receipts the desk',
-          open && body.length > 20 && kept && gone && hash === '#/enquiries' && /deleted|removed/i.test(toast),
+          open && body.length > 20 && !stillOpen && kept && gone &&
+            hash === '#/enquiries' && /deleted|removed/i.test(toast),
           'dialog=' + open + ' words=' + body.length + ' afterCancel=' + kept + ' afterConfirm=' + gone +
-            ' hash=' + hash + ' toast="' + toast.slice(0, 40) + '"');
+            ' hash=' + hash + ' cancelToast="' + toastMid.slice(0, 34) + '" boxAfterCancel=' + stillOpen +
+            ' toast="' + toast.slice(0, 40) + '"');
         created = null;
       }
     }

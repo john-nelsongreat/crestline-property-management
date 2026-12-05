@@ -40,11 +40,16 @@ cp "$OPS/index.html" "$OUT/operations/"
 cp -r "$OPS/assets" "$OUT/operations/"
 cp -r "$OPS/data" "$OUT/operations/"
 
-# The desk links back to the public site by its path in this repository. In the
-# hosted copy the public site is one level up rather than a sibling directory.
-sed -i 's|\.\./crestline-properties/|../|g' "$OUT/operations/index.html"
-if grep -q 'crestline-properties/' "$OUT/operations/index.html"; then
+# The desk links back to the public site by its path in this repository, in the
+# page and inside the script that builds a listing link at runtime. In the hosted
+# copy the public site is one level up rather than a sibling directory, so every
+# text file in the desk gets the same rewrite; the one in views.js is a string
+# prefix, not an href, and a copy that keeps it publishes a link to nowhere.
+find "$OUT/operations" -type f \( -name '*.html' -o -name '*.js' -o -name '*.css' \) \
+  -exec sed -i 's|\.\./crestline-properties/|../|g' {} +
+if grep -rq 'crestline-properties/' "$OUT/operations"; then
   echo "FAIL | the cross-link rewrite left an unrewritten repository path behind"
+  grep -rn 'crestline-properties/' "$OUT/operations" | sed 's|^|  |'
   exit 4
 fi
 
