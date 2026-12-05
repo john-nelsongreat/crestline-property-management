@@ -58,7 +58,7 @@ const props0 = S.properties(S.memoryStorage()).records;
 const vst = { props: props0, now: NOW };
 
 const goodEnq = {
-  name: "Adaeze Okonkwo", phone: "0803 400 2190", email: "adaeze@example.com",
+  name: "Adaeze Okonkwo", phone: "0800 000 0010", email: "adaeze@example.com",
   city: "Lagos", service: "Lettings and tenant care", intent: "Book a viewing",
   message: "Two bedroom apartment on the island with a service charge that includes a generator.",
   budget: "4500000", propertyRef: props0.length ? props0[0].ref : "", viewingSlot: "Weekday evenings"
@@ -89,7 +89,7 @@ const goodEnq = {
 /* F03..F10 — one row per rejected input, each with its accepting twin. */
 const enqArms = [
   ["F03", "the name is required and capped", {}, { name: "Adaeze Okonkwo" }, { name: "   " }, { name: "x".repeat(81) }],
-  ["F04", "a telephone has to read as a Nigerian number", { phone: "+234 803 400 2190" }, { phone: "08034002190" },
+  ["F04", "a telephone has to read as a Nigerian number", { phone: "+234 800 000 0010" }, { phone: "08000000010" },
     { phone: "+44 7700 900123" }, { phone: "0803400" }],
   ["F05", "an email may be absent but not malformed", {}, { email: "" }, { email: "adaeze.at.example" },
     { email: "adaeze@example" }],
@@ -387,7 +387,7 @@ function noticeFor(problem) {
   const corruptMem = hostile("ok");
   corruptMem.setItem(S.KEY_ENQUIRIES, '{"version":1,"records":[{"ref"');
   const corrupt = S.enquiries(corruptMem);
-  const blocked = S.addEnquiry(hostile("blocked"), { name: "X", phone: "08034002190", message: "M".repeat(12), city: "Lagos", service: "Lettings and tenant care", intent: "Book a viewing" }, "desk", new Date(NOW).toISOString());
+  const blocked = S.addEnquiry(hostile("blocked"), { name: "X", phone: "08000000010", message: "M".repeat(12), city: "Lagos", service: "Lettings and tenant care", intent: "Book a viewing" }, "desk", new Date(NOW).toISOString());
   record("S06", "storage that refuses to be read is named as a problem, never quietly served as an empty queue",
     unavailable.problem === "blocked" && unavailable.records.length === 0 &&
       noticeFor(unavailable.problem) && !S.enquiries(S.memoryStorage()).problem,
@@ -410,7 +410,7 @@ function noticeFor(problem) {
   S.ensureSeeded(mem, NOW);
   const shipped = JSON.stringify(S.enquiries(mem).records);
   const demoRefs = JSON.parse(shipped).map((r) => r.ref);
-  const added = S.addEnquiry(mem, { name: "Raised in the field", phone: "08034002190", message: "M".repeat(12), city: "Lagos", service: "Lettings and tenant care", intent: "Book a viewing" }, "desk", new Date(NOW).toISOString());
+  const added = S.addEnquiry(mem, { name: "Raised in the field", phone: "08000000010", message: "M".repeat(12), city: "Lagos", service: "Lettings and tenant care", intent: "Book a viewing" }, "desk", new Date(NOW).toISOString());
   S.upsertProperty(mem, { title: "Two bedroom flat with a balcony off the expressway in Yaba", type: "Apartment", purpose: "To rent", city: "Lagos", area: "Yaba", price: "18000000", priceUnit: "₦ per year", status: "Available", consultant: F.vocabulary("consultant")[0], dayListed: "2026-11-01", description: "A two bedroom flat off the expressway in Yaba with a balcony, water storage and backup power on the block." }, "desk", new Date(NOW).toISOString());
   const dirtyProps = S.properties(mem).records.length;
   const out = S.reset(mem, NOW);
@@ -906,7 +906,7 @@ function noticeFor(problem) {
 {
   const mem = S.memoryStorage();
   S.ensureSeeded(mem, NOW);
-  S.addEnquiry(mem, { name: "K", phone: "08034002190", message: "M".repeat(12), city: "Lagos", service: "Lettings and tenant care", intent: "Book a viewing" }, "desk", new Date(NOW).toISOString());
+  S.addEnquiry(mem, { name: "K", phone: "08000000010", message: "M".repeat(12), city: "Lagos", service: "Lettings and tenant care", intent: "Book a viewing" }, "desk", new Date(NOW).toISOString());
   const written = [];
   for (let i = 0; i < mem.length; i++) { written.push(mem.key(i)); }
   const owned = S.keys();

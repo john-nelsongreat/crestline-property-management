@@ -172,8 +172,11 @@ actually runs. `tests/unit.js` requires the same `data/`, `assets/catalogue.js`,
 `assets/validate.js` and `assets/store.js` files the browser runs, so a filter
 that passes a test is the filter that ships rather than a re-implementation of it.
 
-The business is fictional and says so once, in the footer, as *Independent
-project*. It does not invent a client relationship, a registration number,
+The business is fictional and all six pages say so in the footer: *the company, its
+listings, its consultants, its addresses and its contact numbers are fictional*. The
+phone numbers were written for the project rather than adopted from a published
+business line, and the mail domain uses the `.example` TLD that RFC 6761 reserves for
+documents. It does not invent a client relationship, a registration number,
 testimonials, revenue or a deployment.
 
 ---

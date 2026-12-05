@@ -6,8 +6,8 @@ var RECORD = {
     "tagline": "Managed, measured, maintained",
     "founded": 2016,
     "hq": "Plot 14A, Adeola Odeku Street, Victoria Island, Lagos",
-    "phone": "+234 803 400 2190",
-    "phone2": "+234 908 440 1170",
+    "phone": "+234 800 000 0010",
+    "phone2": "+234 800 000 0020",
     "email": "hello@crestlineng.example",
     "hours": "Mon to Fri 8:30 to 18:00, Sat 10:00 to 15:00 (WAT)"
   },
@@ -16,7 +16,7 @@ var RECORD = {
       "city": "Lagos",
       "role": "Head office",
       "address": "Plot 14A, Adeola Odeku Street, Victoria Island",
-      "phone": "+234 803 400 2190",
+      "phone": "+234 800 000 0010",
       "areaCount": 8,
       "x": 74,
       "y": 137
@@ -25,7 +25,7 @@ var RECORD = {
       "city": "Abuja",
       "role": "Federal Capital branch",
       "address": "2nd Floor, Aminu Kano Crescent, Wuse II",
-      "phone": "+234 908 440 1170",
+      "phone": "+234 800 000 0020",
       "areaCount": 4,
       "x": 116,
       "y": 82
@@ -46,7 +46,7 @@ var RECORD = {
       "name": "Adaeze Nwachukwu",
       "role": "Principal, Sales & Acquisitions",
       "city": "Lagos",
-      "phone": "+234 803 400 2190",
+      "phone": "+234 800 000 0010",
       "ext": "212"
     },
     {
@@ -54,7 +54,7 @@ var RECORD = {
       "name": "Tunde Bakare",
       "role": "Head of Lettings",
       "city": "Lagos",
-      "phone": "+234 803 400 2190",
+      "phone": "+234 800 000 0010",
       "ext": "218"
     },
     {
@@ -62,7 +62,7 @@ var RECORD = {
       "name": "Uche Okonkwo",
       "role": "Manager, Federal Capital branch",
       "city": "Abuja",
-      "phone": "+234 908 440 1170",
+      "phone": "+234 800 000 0020",
       "ext": "305"
     },
     {
@@ -78,7 +78,7 @@ var RECORD = {
       "name": "Fatima Bello",
       "role": "Head of Property Management",
       "city": "Lagos",
-      "phone": "+234 803 400 2190",
+      "phone": "+234 800 000 0010",
       "ext": "227"
     },
     {
@@ -86,7 +86,7 @@ var RECORD = {
       "name": "Segun Oladipo",
       "role": "Facilities Supervisor",
       "city": "Lagos",
-      "phone": "+234 803 400 2190",
+      "phone": "+234 800 000 0010",
       "ext": "241"
     }
   ],

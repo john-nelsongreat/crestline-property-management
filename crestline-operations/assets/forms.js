@@ -168,7 +168,7 @@ var CRESTLINE_OPS_FORMS = (function () {
     var phone = text(values.phone);
     if (!phone) { need(errors, "phone", "A telephone number"); }
     else if (!phoneOk(phone)) {
-      errors.phone = "That does not read as a Nigerian number. Use 0803 400 2190 or +234 803 400 2190.";
+      errors.phone = "That does not read as a Nigerian number. Use 0800 000 0010 or +234 800 000 0010.";
     } else if (phone.length > MAX.phone) { too(errors, "phone", "The telephone number", MAX.phone); }
     out.phone = phone;
 

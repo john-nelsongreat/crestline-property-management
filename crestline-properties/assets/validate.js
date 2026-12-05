@@ -88,7 +88,7 @@ var CRESTLINE_VALIDATE = (function () {
         if (!s) { return null; }
         if (MOBILE.test(s)) { return null; }
         if (FIXED.test(s)) { return null; }
-        return "Use a Nigerian number: 08034002190, +234 803 400 2190, or 01 2345678.";
+        return "Use a Nigerian number: 08000000010, +234 800 000 0010, or 01 2345678.";
       };
     },
     number: function (label) {

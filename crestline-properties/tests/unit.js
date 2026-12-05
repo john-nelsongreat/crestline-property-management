@@ -569,11 +569,11 @@ ok("U16", "the badge classes the catalogue names are actually styled", function 
    ========================================================================== */
 
 var SAMPLE = {
-  propertyEnquiry: { name: "Chidinma Okafor", email: "c.okafor@example.com", phone: "08034002190",
+  propertyEnquiry: { name: "Chidinma Okafor", email: "c.okafor@example.com", phone: "08000000010",
     ref: "CRS-L-101", intent: "Book a viewing", when: "Saturday morning", message: "I would like to view this in December.", consent: "yes" },
-  generalEnquiry: { name: "Ngozi Eze", email: "n@example.com", phone: "+234 803 400 2190", city: "Lagos",
+  generalEnquiry: { name: "Ngozi Eze", email: "n@example.com", phone: "+234 800 000 0010", city: "Lagos",
     service: "Property management", budget: "35000000", message: "I own a four-unit block in Ikoyi.", consent: "yes" },
-  valuation: { name: "Emeka Obiora", phone: "08034002190", email: "e@example.com", area: "Ikeja GRA, Lagos",
+  valuation: { name: "Emeka Obiora", phone: "08000000010", email: "e@example.com", area: "Ikeja GRA, Lagos",
     type: "Duplex", purpose: "For sale", notes: "Tenant in situ until September.", consent: "yes" }
 };
 
@@ -696,9 +696,9 @@ ok("U18", "the field rules reject the shapes they claim to reject", function () 
   accept(R.email()("ade.o'sullivan@example.co.uk"), "an apostrophe in the local part");
   expect(R.phone()("0803"), "four digits");
   expect(R.phone()("+44 1234 567890"), "a non-Nigerian number");
-  accept(R.phone()("08034002190"), "11 digits");
-  accept(R.phone()("0803 400 2190"), "spaced");
-  accept(R.phone()("+234 803 400 2190"), "country code");
+  accept(R.phone()("08000000010"), "11 digits");
+  accept(R.phone()("0800 000 0010"), "spaced");
+  accept(R.phone()("+234 800 000 0010"), "country code");
   accept(R.phone()("0700 123 4567"), "a 0700 tariff");
   expect(R.number("B")("free"), "a word in a numeric field");
   accept(R.number("B")("₦12,000,000"), "a punctuated naira figure");
@@ -716,7 +716,7 @@ ok("U18", "the field rules reject the shapes they claim to reject", function () 
   accept(R.maxLen(5, "M")("abcde"), "exactly at the limit");
   expect(R.minLen(5, "M")("abcd"), "one character under the limit");
   if (V.digits("0803 400") !== "0803400") { bad.push("digits() left: " + V.digits("0803 400")); }
-  if (!/^\+234/.test(V.formatPhone("08034002190"))) { bad.push("formatPhone() = " + V.formatPhone("08034002190")); }
+  if (!/^\+234/.test(V.formatPhone("08000000010"))) { bad.push("formatPhone() = " + V.formatPhone("08000000010")); }
   var unknown = null;
   try { V.validate("no-such-form", {}); } catch (e) { unknown = e.message; }
   if (!unknown) { bad.push("an unknown form key was not refused"); }
@@ -869,8 +869,8 @@ ok("U22", "enquiries persist under one versioned key, and the states a browser c
   var absent = S.load(st);
   if (absent.records.length || absent.problem || absent.stored) { bad.push("an empty store is not reported as empty-but-fine"); }
   if (S.resolve({ getItem: function () { return null; } }) === null) { bad.push("resolve() discarded an injected storage"); }
-  var r1 = S.append(st, { name: "A B", phone: "08034002190", message: "hello", propertyRef: "CRS-L-101" });
-  var r2 = S.append(st, { name: "C D", phone: "08034002191", message: "hello" });
+  var r1 = S.append(st, { name: "A B", phone: "08000000010", message: "hello", propertyRef: "CRS-L-101" });
+  var r2 = S.append(st, { name: "C D", phone: "08000000011", message: "hello" });
   if (!r1.persisted || !r2.persisted) { bad.push("append() reported a write that did not persist"); }
   if (r1.record.ref !== "CRS-E-1042" || r2.record.ref !== "CRS-E-1043") {
     bad.push("references: " + r1.record.ref + ", " + r2.record.ref);
@@ -894,19 +894,19 @@ ok("U22", "enquiries persist under one versioned key, and the states a browser c
   /* A private-mode browser refuses both reads and writes. The read fails first,
      so append() reports the earlier diagnosis rather than claiming a write was
      attempted; a storage that only refuses writes is the distinct case. */
-  var boom = S.append(blocked, { name: "A B", phone: "08034002190" });
+  var boom = S.append(blocked, { name: "A B", phone: "08000000010" });
   if (boom.persisted) { bad.push("a throwing setItem reported success"); }
   if (boom.problem !== "blocked") { bad.push("a storage that refuses reads says " + boom.problem); }
   if (boom.record.ref.indexOf("CRS-E-") !== 0) { bad.push("a refused append still issued a malformed reference: " + boom.record.ref); }
   var readOnly = S.memoryStorage();
   readOnly.setItem = function () { throw new Error("quota"); };
-  var failed = S.append(readOnly, { name: "A B", phone: "08034002190" });
+  var failed = S.append(readOnly, { name: "A B", phone: "08000000010" });
   if (failed.persisted || failed.problem !== "write-failed") {
     bad.push("a storage that reads but refuses writes should say write-failed, said " + failed.problem);
   }
   if (S.load(readOnly).problem) { bad.push("a readable storage was reported as a problem: " + S.load(readOnly).problem); }
   var text = S.asText(r1.record);
-  if (text.indexOf(r1.record.ref) === -1 || text.indexOf("08034002190") === -1) { bad.push("the receipt text lost the reference or the phone"); }
+  if (text.indexOf(r1.record.ref) === -1 || text.indexOf("08000000010") === -1) { bad.push("the receipt text lost the reference or the phone"); }
   if (!S.clear(st) || S.load(st).records.length) { bad.push("clear() left records behind"); }
   if (S.KEY !== "crestline.enquiries.v1") { bad.push("the key changed: " + S.KEY + " — the operations app reads crestline.enquiries.v1"); }
   if (S.pad4(42) !== "0042") { bad.push("pad4(42) = " + S.pad4(42)); }
