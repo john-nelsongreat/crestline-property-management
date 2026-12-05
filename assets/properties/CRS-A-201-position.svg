@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" role="img" aria-labelledby="t d">
+  <title id="t">Price position for CRS-A-201</title>
+  <desc id="d">CRS-A-201 advertised at ₦425 m, shown against 6 listings by asking prices across Abuja and Lagos and Port Harcourt, 6 listings. Every bar is a record in the Crestline catalogue; the median, where one is drawn, is computed from those same records.</desc>
+  <rect x="0.0" y="0.0" width="1200.0" height="900.0" fill="#f7f4ec"/>
+  <rect x="0.0" y="0.0" width="1200.0" height="150.0" fill="#14453c"/>
+  <text x="48" y="66" font-family="Sitka Display, Cambria, Georgia, serif" font-size="34" fill="#fbf8f1">Price position</text>
+  <text x="48" y="104" font-family="Segoe UI, Verdana, sans-serif" font-size="19" fill="#a8bdb4">Comparing CRS-A-201 — asking prices across Abuja and Lagos and Port Harcourt, 6 listings</text>
+  <rect x="48" y="122" width="60" height="3" fill="#c89a54"/>
+  <rect x="48.0" y="186.0" width="16.0" height="12.0" fill="#c89a54"/>
+  <text x="70" y="197" font-family="Segoe UI, Verdana, sans-serif" font-size="15" fill="#5b5850">this listing</text>
+  <rect x="212.0" y="186.0" width="16.0" height="12.0" fill="#14453c"/>
+  <text x="234" y="197" font-family="Segoe UI, Verdana, sans-serif" font-size="15" fill="#5b5850">available here</text>
+  <rect x="394.0" y="186.0" width="16.0" height="12.0" fill="#93a8a0"/>
+  <text x="416" y="197" font-family="Segoe UI, Verdana, sans-serif" font-size="15" fill="#5b5850">reserved or already let</text>
+  <line x1="632.9" y1="274" x2="632.9" y2="808" stroke="#7c5314" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="642.9" y="266" font-family="Segoe UI, Verdana, sans-serif" font-size="15" font-weight="600" fill="#7c5314" text-anchor="start">median ₦173.5 m</text>
+  <rect x="24.0" y="288.0" width="4.0" height="38.0" fill="#c89a54"/>
+  <text x="44" y="313.0" font-family="Consolas, Lucida Console, monospace" font-size="16" font-weight="700" fill="#0f1d1a">CRS-A-201</text>
+  <text x="164" y="313.0" font-family="Segoe UI, Verdana, sans-serif" font-size="15" fill="#24382f">Maitama</text>
+  <rect x="352.0" y="288.0" width="688.0" height="38.0" fill="#c89a54" rx="2.0"/>
+  <text x="1052.0" y="313.0" font-family="Segoe UI, Verdana, sans-serif" font-size="16" font-weight="700" fill="#0f1d1a">₦425 m</text>
+  <text x="44" y="389.0" font-family="Consolas, Lucida Console, monospace" font-size="16" font-weight="400" fill="#5b5850">CRS-L-101</text>
+  <text x="164" y="389.0" font-family="Segoe UI, Verdana, sans-serif" font-size="15" fill="#5b5850">Lekki Phase 1</text>
+  <rect x="352.0" y="364.0" width="623.2" height="38.0" fill="#14453c" rx="2.0" opacity="0.85"/>
+  <text x="987.2" y="389.0" font-family="Segoe UI, Verdana, sans-serif" font-size="16" font-weight="400" fill="#0f1d1a">₦385 m</text>
+  <text x="44" y="465.0" font-family="Consolas, Lucida Console, monospace" font-size="16" font-weight="400" fill="#5b5850">CRS-P-301</text>
+  <text x="164" y="465.0" font-family="Segoe UI, Verdana, sans-serif" font-size="15" fill="#5b5850">GRA Phase 2</text>
+  <rect x="352.0" y="440.0" width="348.0" height="38.0" fill="#14453c" rx="2.0" opacity="0.85"/>
+  <text x="712.0" y="465.0" font-family="Segoe UI, Verdana, sans-serif" font-size="16" font-weight="400" fill="#0f1d1a">₦215 m</text>
+  <text x="44" y="541.0" font-family="Consolas, Lucida Console, monospace" font-size="16" font-weight="400" fill="#5b5850">CRS-A-203</text>
+  <text x="164" y="541.0" font-family="Segoe UI, Verdana, sans-serif" font-size="15" fill="#5b5850">Gwarinpa</text>
+  <rect x="352.0" y="516.0" width="213.7" height="38.0" fill="#14453c" rx="2.0" opacity="0.85"/>
+  <text x="577.7" y="541.0" font-family="Segoe UI, Verdana, sans-serif" font-size="16" font-weight="400" fill="#0f1d1a">₦132 m</text>
+  <text x="44" y="617.0" font-family="Consolas, Lucida Console, monospace" font-size="16" font-weight="400" fill="#5b5850">CRS-L-107</text>
+  <text x="164" y="617.0" font-family="Segoe UI, Verdana, sans-serif" font-size="15" fill="#5b5850">Ikeja GRA</text>
+  <rect x="352.0" y="592.0" width="158.6" height="38.0" fill="#14453c" rx="2.0" opacity="0.85"/>
+  <text x="522.6" y="617.0" font-family="Segoe UI, Verdana, sans-serif" font-size="16" font-weight="400" fill="#0f1d1a">₦98 m</text>
+  <text x="44" y="693.0" font-family="Consolas, Lucida Console, monospace" font-size="16" font-weight="400" fill="#5b5850">CRS-L-104</text>
+  <text x="164" y="693.0" font-family="Segoe UI, Verdana, sans-serif" font-size="15" fill="#5b5850">Epe</text>
+  <rect x="352.0" y="668.0" width="44.5" height="38.0" fill="#14453c" rx="2.0" opacity="0.85"/>
+  <text x="408.5" y="693.0" font-family="Segoe UI, Verdana, sans-serif" font-size="16" font-weight="400" fill="#0f1d1a">₦27.5 m</text>
+  <rect x="352.0" y="808.0" width="688.0" height="1.0" fill="#b9b2a2"/>
+  <text x="348" y="834" font-family="Segoe UI, Verdana, sans-serif" font-size="14" fill="#5b5850">0</text>
+  <text x="1040" y="834" font-family="Segoe UI, Verdana, sans-serif" font-size="14" fill="#5b5850" text-anchor="end">₦425 m</text>
+  <text x="44" y="874" font-family="Segoe UI, Verdana, sans-serif" font-size="14" fill="#5b5850">Bars are the advertised figure in each listing's own unit — sale price, annual rent or nightly rate. Computed from the Crestline catalogue at build time.</text>
+</svg>

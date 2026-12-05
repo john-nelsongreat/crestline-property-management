@@ -1,0 +1,347 @@
+/* ============================================================================
+   Crestline Operations — desk chrome
+   ----------------------------------------------------------------------------
+   crestline.css owns the brand: tokens, primitives, fields, tables, badges,
+   dialogs, toasts. This file adds only the two things a management application
+   needs that a marketing page does not: a persistent side rail that stays put
+   while the content scrolls, and figure-dense panels. Nothing here restates a
+   shared rule — a class declared in this file is drawn by assets/views.js, and
+   tests/unit.js fails the build if that ever stops being true.
+
+   Layout contract, measured rather than assumed:
+   * 1440px — rail 264px, content capped at --maxw-app, no horizontal overflow.
+   * 760px and below — the 760px block below is the only place the drawer is
+              declared. It used to say "768px", which is not a breakpoint this
+              file has: at 768 the rail is still in the flow and its close button
+              is display:none, and a harness that trusted this sentence went on to
+              demand drawer behaviour from a sidebar. assets/app.js asks the menu
+              button what the stylesheet decided instead of repeating a number.
+   * 390px  — one column everywhere. Wide tables scroll inside .table-wrap, so
+              the page itself never scrolls sideways; a table that forced the
+              shell wider would fail assertion L02 at this width.
+   ========================================================================== */
+
+/* --- shell --------------------------------------------------------------- */
+
+/* A ceiling on wide screens, not a wider desk: at 2560px a four-up figure row puts
+   the reader's eye nine inches between the first number and the last. The page
+   behind the shell is the same bone, so the cap shows up as a measure rather than
+   as a column with visible edges. */
+.desk {
+  min-height: 100vh;
+  max-width: var(--maxw-app);
+  margin-inline: auto;
+  background: var(--bone);
+}
+.desk__shell {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  align-items: start;
+}
+.desk__main { min-width: 0; display: flex; flex-direction: column; min-height: 100vh; }
+.desk__foot {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  padding: var(--s-5) var(--gutter) var(--s-6);
+  font-size: var(--fs-small);
+  color: var(--stone);
+  display: flex; gap: var(--s-4); flex-wrap: wrap; justify-content: space-between;
+}
+
+/* --- side rail ----------------------------------------------------------- */
+
+.rail {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--forest);
+  border-right: 1px solid var(--forest-deep);
+  color: var(--sage-hi);
+}
+.rail__top {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
+  padding: var(--s-5) var(--s-5) var(--s-4);
+  border-bottom: 1px solid rgba(251, 248, 241, 0.12);
+}
+.rail__close { display: none; }
+.rail__nav { flex: 1 1 auto; overflow-y: auto; padding: var(--s-5) var(--s-3) var(--s-6); }
+.rail__group {
+  font-size: 0.6875rem;
+  letter-spacing: var(--track-kicker);
+  text-transform: uppercase;
+  color: var(--sage-hi);
+  font-weight: 700;
+  margin: var(--s-5) var(--s-2) var(--s-2);
+}
+.rail__group:first-child { margin-top: 0; }
+.rail__link {
+  display: flex; align-items: center; gap: var(--s-3);
+  min-height: var(--tap);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-md);
+  color: #fbf8f1;
+  text-decoration: none;
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+.rail__link:hover { background: var(--forest-deep); color: #fff; }
+/* aria-current rather than a class: the router paints the link that matches the
+   hash, so a bookmarked or pasted URL opens with the rail already correct. */
+.rail__link[aria-current="page"] {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: inset 3px 0 0 var(--brass);
+}
+.rail__link[aria-current="page"] .ico { color: var(--forest); }
+.rail__count {
+  margin-left: auto;
+  min-width: 26px;
+  padding: 1px var(--s-2);
+  border-radius: var(--r-pill);
+  background: var(--brass);
+  color: var(--forest-deep);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+.rail__store {
+  margin: var(--s-4) var(--s-2) 0;
+  padding: var(--s-3);
+  border: 1px solid rgba(251, 248, 241, 0.16);
+  border-radius: var(--r-md);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--sage-hi);
+}
+.rail__store strong { color: #fbf8f1; font-weight: 600; }
+.rail__foot {
+  border-top: 1px solid rgba(251, 248, 241, 0.12);
+  padding: var(--s-4) var(--s-5);
+  font-size: 0.75rem;
+  color: var(--sage-hi);
+}
+.rail__foot a { color: var(--brass-hi); }
+.rail-scrim {
+  position: fixed; inset: 0; z-index: 40;
+  background: rgba(12, 31, 27, 0.5);
+  border: 0; padding: 0;
+}
+
+/* --- top bar ------------------------------------------------------------- */
+
+.bar {
+  position: sticky; top: 0; z-index: 30;
+  display: flex; align-items: center; gap: var(--s-4);
+  padding: var(--s-4) var(--gutter);
+  background: var(--bone);
+  border-bottom: 1px solid var(--line);
+}
+.bar__menu { display: none; }
+.bar__title { min-width: 0; }
+.bar__title h1 { margin: 0; font-size: var(--fs-h2); line-height: var(--lh-tight); }
+.bar__side { margin-left: auto; display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; justify-content: flex-end; }
+.bar__clock { font-size: var(--fs-small); color: var(--stone); margin: 0; }
+.bar__clock strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.view { padding: var(--s-5) var(--gutter) var(--s-7); display: grid; gap: var(--s-5); }
+.view:focus { outline: none; }
+
+/* --- figures ------------------------------------------------------------- */
+
+.kpi {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--brass);
+  border-radius: var(--r-lg);
+  padding: var(--s-5);
+  display: grid; gap: var(--s-2);
+  box-shadow: var(--shadow-1);
+}
+.kpi__k {
+  font-size: var(--fs-kicker);
+  letter-spacing: var(--track-kicker);
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--stone);
+  margin: 0;
+}
+.kpi__v {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 1.4rem + 2vw, 2.6rem);
+  line-height: 1.05;
+  color: var(--ink);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.kpi__v--pending { color: var(--warn); }
+/* Every figure states the population it was computed from, in the card. A number
+   with no denominator is the thing this build refuses to show. */
+.kpi__s { font-size: var(--fs-small); color: var(--stone); margin: 0; line-height: 1.5; }
+.kpi__s b { color: var(--ink); font-weight: 600; }
+
+.panel {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+  min-width: 0;
+}
+.panel__head {
+  display: grid; gap: var(--s-2) var(--s-4);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  padding: var(--s-5) var(--s-5) var(--s-4);
+  border-bottom: 1px solid var(--line);
+}
+.panel__head h2 { margin: 0; font-size: var(--fs-h3); grid-column: 1; }
+/* The line under a panel title: what the figures below are measured against, or
+   how they were derived. Short by design — if it needs a paragraph, the panel
+   wants a foot instead. Placement is explicit because the tools come after it in
+   the markup and must still sit on the title line. */
+.panel__note { margin: 0; font-size: var(--fs-small); color: var(--stone); max-width: 62ch; grid-column: 1 / -1; }
+.panel__tools {
+  grid-column: 2; grid-row: 1; justify-self: end;
+  display: flex; gap: var(--s-3); align-items: center; flex-wrap: wrap;
+}
+@media (max-width: 620px) {
+  .panel__head { grid-template-columns: minmax(0, 1fr); }
+  .panel__tools { grid-column: 1; grid-row: auto; justify-self: start; }
+}
+.panel__body { padding: var(--s-5); }
+.panel__body--flush { padding: 0; }
+.panel__body--flush .table-wrap { border: 0; border-radius: 0; }
+.panel__foot {
+  padding: var(--s-4) var(--s-5);
+  border-top: 1px solid var(--line);
+  background: var(--bone);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+  font-size: var(--fs-small);
+  color: var(--stone);
+}
+/* A message from a record is somebody's own words, so it is set apart with a
+   brass rule instead of reading as another paragraph of the page. */
+.panel__body blockquote {
+  margin: 0; padding-left: var(--s-4); border-left: 2px solid var(--brass);
+  color: var(--ink); line-height: var(--lh-body);
+}
+
+/* --- table cells the desk needs ------------------------------------------ */
+
+.row-act { display: flex; gap: var(--s-2); align-items: center; justify-content: flex-end; }
+.cell-ref { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--brass-ink); white-space: nowrap; }
+.cell-sub { display: block; font-size: 0.75rem; color: var(--stone); font-weight: 400; }
+/* Age is the desk's whole reason for sorting. Hot means nobody has touched the
+   record in five days or more; it is a colour on top of a number, never the
+   only signal. */
+.age { display: inline-block; padding: 1px var(--s-2); border-radius: var(--r-sm); background: var(--paper-sunk); color: var(--ink-soft); font-variant-numeric: tabular-nums; font-size: 0.8125rem; white-space: nowrap; }
+.age--hot { background: var(--warn-pale); color: var(--warn); font-weight: 700; }
+.age--cold { background: var(--ok-pale); color: var(--ok); }
+/* .person, .facts and .fact are brand primitives the public site draws as well,
+   so they belong to crestline.css and not to this file; the desk renders a
+   consultant with the same markup the about page uses. */
+
+/* --- activity feed ------------------------------------------------------- */
+
+.feed { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-4); }
+.feed__i { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: var(--s-3); align-items: start; }
+/* One dot per activity kind, and these five names are the whole vocabulary the
+   store writes (assets/store.js: logged, status, note, deleted, property). A
+   sixth kind would render colourless, which is what makes this list a contract
+   rather than a decoration. */
+.feed__dot { width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: var(--sage); }
+.feed__dot--logged { background: var(--info); }
+.feed__dot--status { background: var(--brass); }
+.feed__dot--note { background: var(--ok); }
+.feed__dot--deleted { background: var(--bad); }
+.feed__dot--property { background: var(--forest); }
+.feed__t { margin: 0; font-size: var(--fs-small); color: var(--ink-soft); line-height: 1.5; }
+.feed__t a { font-weight: 600; }
+.feed__m { margin: 2px 0 0; font-size: 0.75rem; color: var(--stone); }
+
+/* --- charts -------------------------------------------------------------- */
+
+.chart { display: grid; gap: var(--s-3); min-width: 0; }
+.chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.chart__bar { fill: var(--forest); }
+.chart__bar--alt { fill: var(--brass); }
+.chart__bar--empty { fill: var(--paper-sunk); }
+.chart__axis { stroke: var(--line-strong); stroke-width: 1; }
+.chart__tick { fill: var(--stone); font-size: 11px; font-family: var(--font-text); }
+.chart__value { fill: var(--ink); font-size: 11px; font-weight: 700; font-family: var(--font-text); }
+.chart__legend { display: flex; gap: var(--s-4); flex-wrap: wrap; font-size: var(--fs-small); color: var(--stone); margin: 0; }
+.chart__legend li { display: flex; align-items: center; gap: var(--s-2); list-style: none; }
+.chart__key { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
+.chart__key--a { background: var(--forest); }
+.chart__key--b { background: var(--brass); }
+
+/* A split shown as rows is readable at 390px where a column chart is not, which
+   is why the city and intent breakdowns use this instead of a second SVG. */
+.bars { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.bars__row { display: grid; grid-template-columns: minmax(84px, 26%) 1fr auto; gap: var(--s-3); align-items: center; font-size: var(--fs-small); }
+.bars__k { color: var(--ink-soft); overflow-wrap: anywhere; }
+.bars__track { height: 10px; background: var(--paper-sunk); border-radius: var(--r-pill); overflow: hidden; }
+.bars__fill { display: block; height: 100%; background: var(--forest); border-radius: var(--r-pill); }
+.bars__v { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; min-width: 3.5em; text-align: right; }
+.bars__v small { color: var(--stone); font-weight: 400; }
+
+/* --- record detail ------------------------------------------------------- */
+
+.detail__grid { display: grid; gap: var(--s-5); grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; }
+.detail__head { display: flex; gap: var(--s-4); flex-wrap: wrap; align-items: flex-start; }
+.detail__head h2 { margin: 0; font-size: var(--fs-h2); line-height: var(--lh-tight); }
+.dl { margin: 0; display: grid; gap: var(--s-2); font-size: var(--fs-small); }
+.dl > div { display: flex; justify-content: space-between; gap: var(--s-4); border-bottom: 1px solid var(--line); padding-bottom: var(--s-2); }
+.dl dt { color: var(--stone); }
+.dl dd { margin: 0; text-align: right; color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+
+/* --- forms on the desk --------------------------------------------------- */
+
+.toolbar { display: grid; gap: var(--s-3); }
+/* A form-level message sits outside every .field, so the shared descendant rule
+   that reveals a field's message cannot reach it. It is revealed by having content
+   rather than by a class, which means a cleared form cannot leave an empty alert
+   line on screen claiming something went wrong. */
+.error-text[data-role="form-error"]:not(:empty) { display: block; }
+.toolbar__meta { display: flex; gap: var(--s-3); flex-wrap: wrap; align-items: center; font-size: var(--fs-small); color: var(--stone); }
+.composer { display: grid; gap: var(--s-3); }
+.composer__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-4); }
+.composer__item { border-left: 2px solid var(--line); padding-left: var(--s-4); }
+.composer__item p { margin: 0; font-size: var(--fs-small); color: var(--ink-soft); line-height: 1.6; }
+.composer__meta { font-size: 0.75rem; color: var(--stone); margin-top: 2px; }
+.status-set { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+.elev { background: var(--paper-sunk); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--s-3); }
+.elev img, .elev svg { width: 100%; height: auto; display: block; }
+
+/* --- responsive ---------------------------------------------------------- */
+
+@media (max-width: 1000px) {
+  .detail__grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 760px) {
+  .desk__shell { grid-template-columns: minmax(0, 1fr); }
+  /* Off-canvas rather than hidden: the rail carries the only route links, so on
+     a phone they must still be reachable by keyboard and closable by Escape. */
+  .rail {
+    position: fixed; inset: 0 auto 0 0; z-index: 50;
+    width: min(300px, 88vw);
+    transform: translateX(-100%);
+    transition: transform var(--dur-2) var(--ease);
+    box-shadow: var(--shadow-3);
+  }
+  .rail.is-open { transform: none; }
+  .rail__close { display: inline-flex; }
+  .bar__menu { display: inline-flex; }
+  .bar { padding-block: var(--s-3); }
+  .bar__title h1 { font-size: 1.375rem; }
+  .kpi__v { font-size: 1.75rem; }
+  .bars__row { grid-template-columns: minmax(72px, 34%) 1fr auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail { transition: none; }
+}

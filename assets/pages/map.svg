@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="300" viewBox="0 0 520 300" role="img" aria-labelledby="t d">
+  <title id="t">Crestline Properties branch coverage</title>
+  <desc id="d">Simplified original outline of Nigeria with markers for the Lagos, Abuja and Port Harcourt branches. An original drawing, not survey-accurate cartography.</desc>
+  <rect x="0.0" y="0.0" width="520.0" height="300.0" fill="#f5f1e8"/>
+  <path d="M120 44 L176 30 L238 40 L300 30 L352 52 L396 92 L404 138 L378 172 L346 196 L318 232 L276 262 L232 258 L196 232 L168 210 L138 176 L112 130 L104 84 Z" fill="#e6dfd0" stroke="#b9b2a2" stroke-width="2"/>
+  <path d="M196 232 L232 258 L276 262 L318 232 L346 196" fill="none" stroke="#8fb0a6" stroke-width="3" opacity="0.75"/>
+  <circle cx="210" cy="120" r="2.5" fill="#b9b2a2" opacity="0.8"/>
+  <circle cx="250" cy="150" r="2.5" fill="#b9b2a2" opacity="0.8"/>
+  <circle cx="300" cy="130" r="2.5" fill="#b9b2a2" opacity="0.8"/>
+  <text x="452" y="278" font-family="Segoe UI, Verdana, sans-serif" font-size="10" fill="#5b5850" text-anchor="end">original drawing, not survey cartography</text>
+  <circle cx="158" cy="236" r="17" fill="#c89a54" opacity="0.24"/>
+  <circle cx="158" cy="236" r="8" fill="#14453c"/>
+  <circle cx="158" cy="236" r="3" fill="#f5f1e8"/>
+  <text x="140" y="210" font-family="Segoe UI, Verdana, sans-serif" font-size="17" font-weight="600" fill="#0f1d1a" text-anchor="end">Lagos</text>
+  <text x="140" y="227" font-family="Segoe UI, Verdana, sans-serif" font-size="12" fill="#5b5850" text-anchor="end">Head office</text>
+  <line x1="158" y1="236" x2="134" y2="205" stroke="#b9b2a2" stroke-width="1"/>
+  <circle cx="268" cy="126" r="17" fill="#c89a54" opacity="0.24"/>
+  <circle cx="268" cy="126" r="8" fill="#14453c"/>
+  <circle cx="268" cy="126" r="3" fill="#f5f1e8"/>
+  <text x="290" y="120" font-family="Segoe UI, Verdana, sans-serif" font-size="17" font-weight="600" fill="#0f1d1a" text-anchor="start">Abuja</text>
+  <text x="290" y="137" font-family="Segoe UI, Verdana, sans-serif" font-size="12" fill="#5b5850" text-anchor="start">Federal Capital branch</text>
+  <line x1="268" y1="126" x2="296" y2="115" stroke="#b9b2a2" stroke-width="1"/>
+  <circle cx="356" cy="226" r="17" fill="#c89a54" opacity="0.24"/>
+  <circle cx="356" cy="226" r="8" fill="#14453c"/>
+  <circle cx="356" cy="226" r="3" fill="#f5f1e8"/>
+  <text x="376" y="232" font-family="Segoe UI, Verdana, sans-serif" font-size="17" font-weight="600" fill="#0f1d1a" text-anchor="start">Port Harcourt</text>
+  <text x="376" y="249" font-family="Segoe UI, Verdana, sans-serif" font-size="12" fill="#5b5850" text-anchor="start">South-South branch</text>
+  <line x1="356" y1="226" x2="382" y2="227" stroke="#b9b2a2" stroke-width="1"/>
+</svg>
