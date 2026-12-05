@@ -6,6 +6,19 @@ dependencies, no network.
 
 Open `index.html` in a browser. That is the whole installation.
 
+## Live demo
+
+<https://john-nelsongreat.github.io/crestline-property-management/> — these six pages,
+served as they are. GitHub Pages performs no build, and `tools/stage-pages.sh` copies
+this folder without rewriting a byte of it, so a visitor receives the tracked file.
+Checked over the network on 2026-12-05, identical on all three sides (repository,
+staged copy, served response): `index.html` `70b2b24bb0af860d`, `properties.html`
+`12fe1f8b083816ce`, `property.html` `03318b1cdb2a9aec`, `services.html`
+`dab29490eaa6bd7e`, `about.html` `54c7b43825478082`, `contact.html` `d1f3af1b42fd62f4`.
+Every local reference in all six pages was requested from the hosted origin: 104 of
+them (19 on the homepage, 17 on each of the other five), 0 non-200. The desk the site links into lives at
+<https://john-nelsongreat.github.io/crestline-property-management/operations/>.
+
 ```
 node tests/unit.js             # 38 static/behavioural assertions over the shipped tree
 tools/verify.sh                # 37 browser assertions at 1440px and again at 390px

@@ -8,6 +8,31 @@ Open `index.html` in a browser. That is the whole installation. The desk seeds
 itself on first read — fourteen authored enquiries and the register's sixteen
 listings — and from then on it shows only what is in that browser.
 
+## Live demo
+
+<https://john-nelsongreat.github.io/crestline-property-management/operations/> — the
+desk, served. Its public site is one level up at
+<https://john-nelsongreat.github.io/crestline-property-management/>. GitHub Pages
+performs no build: `tools/stage-pages.sh` assembles the copy in the parent repository
+and commits it to the `gh-pages` branch, and `tools/page-census.py` refuses the copy if
+a reference points at a file that is not there.
+
+Two hosted files are not the bytes in this folder, by one documented difference. The desk
+links back to the public site by the path that site has inside the repository, and in the
+hosted copy it sits one level up, so every HTML, CSS and JS file in the desk has
+`../crestline-properties/` rewritten to `../`. Only two files contain that string, and
+both were checked in the served response rather than locally: `index.html` is
+`45450976381b77a2` hosted against `4be40fccadc8449f` here, and `assets/views.js` is
+`ac7c291df1641ed2` against `9d2e204883f9b81e` — the served script carries one
+`../property.html?ref=` and no repository path. The other thirteen hosted files under
+`operations/` are byte-identical to this tree, including every module the desk boots.
+
+Checked on 2026-12-05 from the hosted origin: the landing page resolves and all 15 local
+references in it return 200. Nothing in `tests/`, `tools/`, `docs/` or `shots/` is served
+— `/tests/check.html` and `/operations/tests/check.html` each answer 404 — so the hosted
+demo is the product without the workshop, and the browser rows counted below were graded
+against the repository tree, not against it.
+
 ```
 node tests/unit.js                    # 49 rows: rules, store, figures, dispatch, export hygiene
 tools/verify.sh                       # the Node layer plus a 1440px pass (34 rows) and 768 / 390 (7 each)

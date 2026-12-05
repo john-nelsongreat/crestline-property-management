@@ -18,6 +18,47 @@ Neither has a build step, a package manager, or a network call.
 
 ---
 
+## Live demo
+
+<https://john-nelsongreat.github.io/crestline-property-management/> is the public
+site, and
+<https://john-nelsongreat.github.io/crestline-property-management/operations/> is the
+desk. GitHub Pages performs no build: the copy is assembled from `main` by
+`tools/stage-pages.sh`, refused or accepted by `tools/page-census.py`, and committed to
+the `gh-pages` branch as static files, so what a visitor receives is a tracked file
+rather than a transformation of it.
+
+The hosted copy is the shipped surface only. `tests/`, `tools/`, `docs/`, `shots/`,
+`evidence/` and these READMEs stay out of it, because a demo has no business serving a
+mutation harness. Checked over the network on 2026-12-05: `/tests/check.html`,
+`/operations/tests/check.html`, `/tools/page-census.py`, `/README.md` and
+`/evidence/live.log` each answer 404.
+
+One thing is rewritten on the way in. The desk links back to the public site by the
+path that file has inside this repository (`../crestline-properties/property.html`), and
+in the hosted copy the public site sits one level up rather than alongside, so
+`tools/stage-pages.sh` rewrites every HTML, CSS and JS file in the desk and refuses the
+copy if any repository path survives. That was verified against the served file rather
+than the local one: the live `/operations/assets/views.js` is `ac7c291df1641ed2`,
+carries one `../property.html?ref=` and no `crestline-properties/`.
+
+Also checked on 2026-12-05, identical on both sides: the landing page
+`70b2b24bb0af860d`, `/operations/` `45450976381b77a2`, `/property.html`
+`03318b1cdb2a9aec`. Then every local reference in all seven hosted pages was requested
+over HTTPS — 119 of them, 0 non-200.
+
+What that does and does not prove, stated plainly: it proves the hosted bytes are the
+censused bytes and that nothing the hosted pages point at is missing. The browser
+assertions counted in each folder's README were graded against the repository tree, not
+against this copy, and one of them cannot be graded any other way: `check.html` reaches
+the public site through its own `SITE` base, which defaults to
+`../../crestline-properties/` because that is where the site sits relative to the desk
+in this repository. Against the hosted copy the same row needs `?site=../`. The hosted
+copy serves no tests at all, so nothing here depends on that distinction; it is written
+down because "the same suite passes there" would be a claim this machine has not made.
+
+---
+
 ## The same business, two surfaces
 
 <table>
